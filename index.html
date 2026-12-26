@@ -105,7 +105,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
 </section>
 
 <section id="coach" hidden><h2>Dein Trainer</h2>
- <div id="levels"></div>
+ <div id="levels"></div><div id="wtab"></div>
  <form class="card" id="profil"><h3>Profil</h3>
   <div class="f"><label for="pAge">Alter</label><input id="pAge" type="number" min="18" max="90" required></div>
   <div class="f"><label for="pTop">Höchste Widerstandszahl deines Bikes</label><input id="pTop" type="number" min="4" max="200" required> <div class="dim">Dreh den Widerstand einmal ganz hoch und lies den Wert unter „Training“ ab.</div></div>
@@ -542,6 +542,35 @@ async function nextCard(){
     K={};$('go').onclick();if(cur){cur.plan=makePlan(t,v,c);tired=false;draw()}};
   $('nGo').onclick=()=>begin(a.type,a.lv);$('nTired').onclick=()=>{tired=!tired;nextCard()};
   box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>begin(b.dataset.t,c.lv[b.dataset.t]))}
+/* ---------- Watt-Tabelle des Bikes ----------
+   Das Bike misst keine Watt, es liest sie aus einer Tabelle: je Widerstand und je 5er-Schritt der Trittzahl ein fester Wert.
+   learn() sammelt diese Werte aus echten Trainings. Fehlende Felder werden geschätzt: Watt = k(Stufe) × U/min^x. */
+const WB=[60,65,70,75,80,85],NOTE_W='Dein Bike misst die Watt sehr wahrscheinlich nicht, sondern berechnet sie aus Widerstand und Umdrehungen.';
+const median=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};
+function learn(l){const raw=new Map();
+  for(const s of l)if(!s.demo&&!s.man)for(let i=1;i<s.p.length;i++){const p=s.p[i],o=s.p[i-1];
+    if(p[3]>=40&&p[3]<110&&p[4]>0&&p[5]>=1&&o[5]===p[5]&&o[4]===p[4]){const b=Math.floor(p[3]/5)*5,k=p[5]+'|'+b;let e=raw.get(k);if(!e)raw.set(k,e={res:p[5],b,v:[]});e.v.push(p[4])}}
+  return table([...raw.values()].filter(e=>e.v.length>=5).map(e=>({res:e.res,b:e.b,w:median(e.v)})))}
+function table(cells){const by=new Map();for(const c of cells){if(!by.has(c.res))by.set(c.res,[]);by.get(c.res).push(c)}
+  let xx=0,xy=0;for(const q of by.values()){const X=q.map(c=>Math.log(c.b+2)),Y=q.map(c=>Math.log(c.w)),a=mean(X),b=mean(Y);X.forEach((x,i)=>{xx+=(x-a)**2;xy+=(x-a)*(Y[i]-b)})}
+  const x=xx>.02?Math.max(1,Math.min(3,xy/xx)):1.7,L=[...by].map(([res,q])=>[res,median(q.map(c=>c.w/(c.b+2)**x))]).sort((a,b)=>a[0]-b[0]);
+  return {n:L.length,L,x,cell:new Map(cells.map(c=>[c.res+'|'+c.b,c.w]))}}
+function watt(T,res,b){const w=T.cell.get(res+'|'+b);if(w!=null)return {w,known:true};if(T.n<2)return null;
+  const L=T.L;let i=L.findIndex(e=>e[0]>=res);if(i<0)i=L.length-1;if(L[i][0]===res)return {w:Math.round(L[i][1]*(b+2)**T.x),known:false};i=Math.max(1,i);
+  const [r0,k0]=L[i-1],[r1,k1]=L[i],k=Math.max(Math.min(k0,k1)*.3,k0+(k1-k0)*(res-r0)/(r1-r0));return {w:Math.round(k*(b+2)**T.x),known:false}}
+// Einstellung je Minute: möglichst nah am Zielwert, Widerstand nie zurück, bis 74 U/min, darüber nur wenn nötig
+function rampSteps(T,top,w0){const all=[];for(let res=1;res<=top;res++)for(const b of WB){const e=watt(T,res,b);if(e)all.push({res,b,w:e.w})}
+  const pick=(l,g)=>l.reduce((m,c)=>{const v=Math.abs(c.w-g)+(c.b>70?20:(c.b-60)*.3);return !m||v<m.v?{...c,v}:m},null),clean=c=>c&&{res:c.res,b:c.b,w:c.w};
+  const warm=clean(pick(all.filter(c=>c.b===60),w0)),st=[];let o=warm;
+  for(let n=1;n<=40;n++){const c=clean(pick(all.filter(c=>c.res>=o.res&&c.w>=o.w+5),w0+R_STEP*n));if(!c)break;st.push(c);o=c}
+  return {warm,st}}
+const demoTable=top=>table(Array.from({length:top},(_,i)=>WB.map(b=>({res:i+1,b,w:Math.round(228/top*(i+1)*(b/60)**1.7)}))).flat());
+async function showTable(){const l=(await all()).filter(s=>!s.open),T=learn(l),top=C?C.top:12,box=$('wtab');if(!T.n){box.innerHTML='<div class="card"><h3>Watt-Tabelle deines Bikes</h3><p>Noch leer. Die App lernt sie von selbst aus deinen Trainings mit verbundenem Bike.</p></div>';return}
+  const R=top<=25?Array.from({length:top},(_,i)=>i+1):T.L.map(e=>e[0]),have=T.L.filter(e=>e[0]<=top).length;
+  box.innerHTML=`<div class="card"><h3>Watt-Tabelle deines Bikes</h3><p>Gelernt: ${have} von ${top} Widerstandsstufen. ${T.n<4?'Für den Rampentest braucht die App mindestens 4.':'Das reicht für den Rampentest. Je mehr Stufen, desto genauer.'} Fahr dafür im freien Training auf jeder Stufe etwa 10 Sekunden gleichmäßig.</p>
+   <div class="scroll"><table><thead><tr><th>Stufe</th>${WB.map(b=>`<th>${b}–${b+4} U/min</th>`).join('')}</tr></thead><tbody>${R.map(x=>`<tr><td>${x}</td>${WB.map(b=>{const e=watt(T,x,b);return `<td>${!e?'–':e.known?`<b>${e.w}</b>`:`<span class="dim">ca. ${e.w}</span>`}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+   <p class="dim">Fett: von deinem Bike gelesen. „ca.“: von der App geschätzt. ${NOTE_W}</p></div>`}
+
 /* ---------- Rampentest ----------
    Formel: Storer 1990, Fahrrad, +15 Watt pro Minute, 60 U/min, Höchstleistung über volle 30 Sekunden.
    Abweichung: Dort ging es bei 0 Watt los, hier bei 50 bzw. 35, damit der Test nicht unnötig lang wird. Die Einstiegsbedingungen sind eigene Faustregeln,
@@ -572,13 +601,14 @@ function rampReady(l,c,t=Date.now()){
     [calm>=3,`3 lockere Einheiten ab 30 Minuten mit ruhigem Puls, höchstens „Mittel“ anstrengend (bisher ${calm})`],
     [T>=2&&H>=2,`2 zügige Einheiten und 2 Intervall-Einheiten gut geschafft (bisher ${T} und ${H})`],
     [!!l[0]&&t-l[0].id<14*DAY&&!(h&&t-h.id<2*DAY),'Gerade im Training und seit 48 Stunden keine harte Einheit'],
-    [reg.filter(s=>!s.man).slice(0,3).some(s=>s.p.some(p=>p[4]>0)),'Dein Bike sendet Watt']];
+    [learn(l).n>=4,`Watt-Tabelle deines Bikes: mindestens 4 Widerstandsstufen gelernt (bisher ${learn(l).n})`]];
   if(c.med)crit.push([false,'Mit deinen Medikamenten bitte erst ärztlich absprechen']);
   return {crit,ready:(c.health==='ok'||c.health==='all')&&crit.every(x=>x[0])}}
 const critList=x=>`<ul>${x.crit.map(([ok,t])=>`<li>${ok?'✓ Erfüllt':'○ Offen'}: ${t}</li>`).join('')}</ul>`;
-function openRamp(l,c){const x=rampReady(l,c),due=rampDue(l,Date.now()),box=$('rset');$('tset').hidden=true;
+function openRamp(l,c){const x=rampReady(l,c),due=rampDue(l,Date.now()),box=$('rset'),T=demoOn?demoTable(c.top):learn(l);$('tset').hidden=true;
   box.innerHTML=`<h3>Rampentest: ${demoOn?'Demo':!x.ready?'für dich noch nicht sinnvoll':due?'jetzt empfohlen':'du hast erst vor Kurzem getestet'}</h3>
-  <p>Nach 5 Minuten Einfahren steigt die Zielleistung jede Minute um ${R_STEP} Watt, bis du nicht mehr kannst. Tritt dabei gleichmäßig mit 60 bis 65 Umdrehungen. Aus der höchsten Leistung schätzt die App deine VO2max. Danach fährst du 10 Minuten locker aus.</p>
+  <p>Nach 5 Minuten Einfahren steigt die Zielleistung jede Minute um ${R_STEP} Watt, bis du nicht mehr kannst. ${T.n>=3?'Die App sagt dir dafür jede Minute Widerstand und Umdrehungen an.':'Tritt dabei gleichmäßig mit 60 bis 65 Umdrehungen.'} Aus der höchsten Leistung schätzt die App deine VO2max. Danach fährst du 10 Minuten locker aus.</p>
+  ${T.n>=3?'':'<p>Die App kennt die Watt-Tabelle deines Bikes noch nicht. Sie kann dir deshalb nur grob sagen, ob du mehr oder weniger Widerstand brauchst.</p>'}<p class="dim">${NOTE_W} Das Ergebnis ist deshalb nur ein grober Wert.</p>
   ${demoOn||x.ready?'':`<p><b>Meine Empfehlung: warte noch.</b> Der Test belastet dich bis ans Limit, und dafür fehlt noch etwas Grundlage. Der Trainer schlägt ihn vor, sobald alles erfüllt ist:</p>${critList(x)}`}
   <p class="dim">Vorher: 48 Stunden nichts Hartes, auch kein schweres Krafttraining. 24 Stunden kein Alkohol und kein Koffein. Immer zur gleichen Tageszeit testen.</p>
   <div class="row"><label for="rKg">Gewicht heute (kg)</label><input id="rKg" type="number" min="35" max="200" step="0.1" value="${c.kg||''}"><label for="rSex">Formel für</label><select id="rSex"><option value="">Bitte wählen</option><option value="m">Männer</option><option value="w">Frauen</option></select></div>
@@ -591,28 +621,36 @@ function openRamp(l,c){const x=rampReady(l,c),due=rampDue(l,Date.now()),box=$('r
     if(get('hr')==null||get('rpm')==null){say('Verbinde zuerst Bike und Pulsgurt. Zum Ausprobieren starte die Demo.');return}
     if(get('w')==null){say('Dein Bike sendet keine Watt. Ohne Watt lässt sich die VO2max mit diesem Test nicht berechnen.');return}
     if(C&&!demoOn){C.kg=kg;C.sex=sex;saveC()}
-    K={};$('go').onclick();if(cur){cur.ramp={kg,sex,age:c.age||40,w0:sex==='w'?35:50};draw()}}}
+    K={};$('go').onclick();if(cur){const w0=sex==='w'?35:50;cur.ramp={kg,sex,age:c.age||40,w0,...(T.n>=3?rampSteps(T,c.top,w0):{})};draw()}}}
 function endRamp(t){if(!cur||!cur.ramp||cur.ramp.end!=null||cur.t<R_WARM)return;cur.ramp.end=t;talk('Stark! Test beendet. Widerstand ganz runter und locker weitertreten.',true);draw()}
+// Vorgabe für den aktuellen Abschnitt, null ohne Watt-Tabelle
+const rampSet=(r,a,d=0)=>a.k==='warm'?(d?r.st&&r.st[0]:r.warm)||null:a.k==='ramp'&&r.st?r.st[a.n-1+d]||(d?null:r.st[r.st.length-1])||null:null;
+const setText=c=>`Widerstand ${c.res}, ${c.b+2} U/min`;
 function rampTick(){const r=cur.ramp;let a=rampAt(r,cur.t);const v=get('rpm');
   if(a.k==='ramp'){if(v!=null&&v<50){K.low??=cur.t;if(cur.t-K.low>=5){endRamp(K.low);a=rampAt(r,cur.t)}}else K.low=null}
-  if(K.i!==a.k+a.n){K.i=a.k+a.n;if(a.k==='warm')talk(`Einfahren, 5 Minuten. Ziel ${a.goal} Watt.`,true);if(a.k==='ramp')talk(`${a.goal} Watt`,true);if(a.k==='end')talk('Geschafft. Du kannst jetzt beenden und speichern.',true)}
+  if(K.i!==a.k+a.n){K.i=a.k+a.n;const c=rampSet(r,a),t=c?`Widerstand ${c.res}, ${c.b+2} Umdrehungen`:`${a.goal} Watt`;if(a.k==='warm')talk(`Einfahren, 5 Minuten. ${t}.`,true);if(a.k==='ramp')talk(t,true);if(a.k==='end')talk('Geschafft. Du kannst jetzt beenden und speichern.',true)}
   if(a.k==='ramp'||a.k==='warm')tell(rampCue(a))}
 function rampCue(a){const v=get('rpm'),q=cur.p.slice(-5).map(p=>p[4]).filter(x=>x!=null),w=q.length?mean(q):null;
   if(a.k==='end')return 'Du kannst jetzt beenden und speichern.';
   if(a.k==='cool')return 'Widerstand ganz runter und locker weitertreten. Nicht sofort absteigen.';
   if(w==null)return 'Es kommen keine Watt an';
   if(v!=null&&v<55)return a.k==='ramp'?'Tritt schneller! Unter 50 endet der Test':'Tritt schneller';
+  const c=rampSet(cur.ramp,a),b=get('res');
+  if(c){if(b!=null&&b!==c.res)return `Widerstand ${b<c.res?'hoch':'runter'} auf ${c.res} (jetzt ${b})`;
+    if(v!=null&&v<c.b-1)return `Tritt etwas schneller, Ziel ${c.b+2}`;if(v!=null&&v>c.b+6)return `Tritt etwas langsamer, Ziel ${c.b+2}`;
+    return b==null?`Widerstand auf ${c.res}, dann so halten`:'Genau richtig, so halten'}
   if(w<a.goal-8)return v!=null&&v<58?'Tritt etwas schneller':'Widerstand etwas hoch';
   if(w>a.goal+12)return v!=null&&v>70?'Tritt etwas langsamer':'Widerstand etwas runter';
   return 'Genau richtig, so halten'}
 function rampView(g){const a=rampAt(cur.ramp,cur.t);
   if(!g.querySelector('#rh')){g.innerHTML='<h3 id="rh"></h3><div class="cue" id="rc"></div><div class="dim" id="ri"></div><div class="row"><button class="main" id="rEnd">Ich kann nicht mehr</button></div><div class="dim">Bei Brustschmerzen, Schwindel oder ungewohnter Atemnot sofort aufhören. Gehen sie nicht schnell weg: 112 rufen.</div>';
     $('rEnd').onclick=()=>endRamp(cur.t)}
-  $('rh').textContent=a.k==='end'?'Geschafft!':`${{warm:'Einfahren',ramp:`Stufe ${a.n}: Ziel ${a.goal} Watt`,cool:'Ausfahren'}[a.k]}, noch ${clock(Math.ceil(a.left))}`;
+  $('rh').textContent=a.k==='end'?'Geschafft!':`${{warm:'Einfahren',ramp:`Abschnitt ${a.n}: Ziel ${(rampSet(cur.ramp,a)||{w:a.goal}).w} Watt`,cool:'Ausfahren'}[a.k]}, noch ${clock(Math.ceil(a.left))}`;
   $('rc').textContent=rampCue(a);$('rEnd').parentNode.hidden=a.k!=='ramp';
-  $('ri').textContent=a.k==='warm'?`Ziel ${a.goal} Watt. Tritt den ganzen Test über mit 60 bis 65 Umdrehungen, so wie in der Studie.`:a.k==='ramp'?`Jetzt ${de(get('w'))} Watt. Danach: ${a.goal+R_STEP} Watt.`:''}
-function demoRamp(){const a=rampAt(cur.ramp,cur.t),out=a.goal>200,z=get('hr')||95,w=a.k==='ramp'?Math.min(a.goal,200):40;
-  put({rpm:out?44:60+Math.random()*4,w:Math.round(w+Math.random()*4),res:Math.round(w/12),kmh:28,hr:Math.round(z+(85+w*.5-z)*.4)})}
+  const c=rampSet(cur.ramp,a),d=rampSet(cur.ramp,a,1);
+  $('ri').textContent=c?`${setText(c)}. ${d?`Danach: ${setText(d)}.`:'Das ist die höchste Einstellung. Halte sie, so lange du kannst.'}`:a.k==='warm'?`Ziel ${a.goal} Watt. Tritt den ganzen Test über mit 60 bis 65 Umdrehungen, so wie in der Studie.`:a.k==='ramp'?`Jetzt ${de(get('w'))} Watt. Danach: ${a.goal+R_STEP} Watt.`:''}
+function demoRamp(){const a=rampAt(cur.ramp,cur.t),c=rampSet(cur.ramp,a)||cur.ramp.warm,out=a.k==='ramp'&&c.w>205,z=get('hr')||95,w=a.k==='ramp'?Math.min(c.w,205):40;
+  put({rpm:out?44:c.b+1+Math.random()*3,w,res:a.k==='cool'||a.k==='end'?1:c.res,kmh:28,hr:Math.round(z+(85+w*.5-z)*.4)})}
 const topHr=s=>s.p.map(p=>p[2]).filter(x=>x!=null).sort((x,y)=>y-x)[9];
 function rampCard(s,list){const r=rampRes(s);if(!r)return '';if(!r.ok)return `<div class="card"><h3>Rampentest ohne Ergebnis</h3><p>${r.why}</p></div>`;
   const o=s.demo?null:list.find(x=>x.id<s.id&&!x.demo&&x.ramp&&rampRes(x).ok),d=o?r.v-rampRes(o).v:null,hr=topHr(s),N=[];
@@ -622,13 +660,13 @@ function rampCard(s,list){const r=rampRes(s);if(!r)return '';if(!r.ok)return `<d
   <p>Zum Vergleich: ${de(r.f)} ml/kg/min nach der neueren Formel FRIEND 2018.</p>
   <p>Beides sind Schätzungen. Bei etwa 2 von 3 Menschen liegt der Hauptwert höchstens ${de(r.err)} ml/kg/min daneben, in seltenen Fällen mehr als ${de(2*r.err)}. Welche Formel bei dir näher liegt, zeigt nur eine Messung mit Atemmaske.</p>
   <p>Höchste Leistung über 30 Sekunden: ${de(r.w)} Watt bei ${de(s.ramp.kg,1)} kg. Bis zum Abbruch: ${clock(r.dur)}.</p>${d!=null?`<p>${rampDiff(d,'deinem vorigen Test')}</p>`:''}${N.map(x=>`<p>${x}</p>`).join('')}
-  <p class="dim">Zeigt dein Bike zu viel oder zu wenig Watt an, verschiebt sich auch dieser Wert. Vergleiche ihn deshalb vor allem mit deinen eigenen Tests.</p>
+  <p><b>Nur ein grober Wert:</b> ${NOTE_W} Ob sie stimmen, ist nicht geprüft. Der oben genannte Fehler gilt nur bei genauen Watt, der tatsächliche kann größer sein. Vergleiche den Wert deshalb nur mit deinen eigenen Tests auf diesem Bike.</p>
   ${!s.demo&&hr>maxHr&&hr<=230?`<div class="row"><button id="rHr" data-v="${hr}">Gemessenen Maximalpuls ${hr} übernehmen (bisher ${maxHr})</button></div>`:''}</div>`}
 const rampDiff=(d,x)=>Math.abs(d)<R_MIN?`Kein sicherer Unterschied zu ${x}. Unter ${de(R_MIN,1)} ml/kg/min kann es normale Schwankung sein.`:`${d>0?'Besser':'Niedriger'}: ${de(Math.abs(d),1)} ml/kg/min ${d>0?'mehr':'weniger'} als bei ${x}.`;
 function wireRamp(s){const b=$('rHr');if(b)b.onclick=()=>{maxHr=+b.dataset.v;$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(e){}say(`Dein Maximalpuls ist jetzt auf ${maxHr} eingestellt.`);report()}}
 function rampProgress(real){const v=real.filter(s=>s.ramp).map(s=>({s,r:rampRes(s)})).filter(x=>x.r.ok).reverse(),c=C;if(!c||c.health==='stop'||c.health==='easy')return '';
   const x=rampReady(real,c),n=v.length,due=rampDue(real,Date.now());
-  return `<div class="card"><h3>Rampentest (VO2max)</h3>${n?`<p>${n>1?rampDiff(v[n-1].r.v-v[0].r.v,'deinem ersten Test'):'Dein Ausgangswert steht. Sinnvoll ist eine Wiederholung nach etwa 8 Wochen.'}</p><p class="dim">Hauptwert (Storer 1990), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.v]),'')}<p class="dim">Zum Vergleich (FRIEND 2018), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.f]),'')}<p class="dim">Ob du besser wirst, beurteilt die App am Hauptwert. Vergleiche nie den einen Wert mit dem anderen.</p>`:''}${x.ready?(due?'<p>Du bist bereit für einen Test. Der Trainer schlägt ihn unter „Training“ vor.</p>':''):`<p>${n?'Vor dem nächsten Test fehlt noch etwas:':'Noch nicht sinnvoll. Der Trainer schlägt den Test vor, sobald deine Trainings genug Grundfitness zeigen:'}</p>${critList(x)}`}</div>`}
+  return `<div class="card"><h3>Rampentest (VO2max)</h3>${n?`<p>${n>1?rampDiff(v[n-1].r.v-v[0].r.v,'deinem ersten Test'):'Dein Ausgangswert steht. Sinnvoll ist eine Wiederholung nach etwa 8 Wochen.'}</p><p class="dim">Hauptwert (Storer 1990), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.v]),'')}<p class="dim">Zum Vergleich (FRIEND 2018), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.f]),'')}<p class="dim">Ob du besser wirst, beurteilt die App am Hauptwert. Vergleiche nie den einen Wert mit dem anderen. Beide sind nur grob, denn die Watt sind berechnet und nicht gemessen.</p>`:''}${x.ready?(due?'<p>Du bist bereit für einen Test. Der Trainer schlägt ihn unter „Training“ vor.</p>':''):`<p>${n?'Vor dem nächsten Test fehlt noch etwas:':'Noch nicht sinnvoll. Der Trainer schlägt den Test vor, sobald deine Trainings genug Grundfitness zeigen:'}</p>${critList(x)}`}</div>`}
 function fillC(){const c=C||{};$('pAge').value=c.age||'';$('pTop').value=c.top||12;$('pE').value=c.E||'';$('pHealth').value=c.health||'';$('pMed').checked=!!c.med;$('pVoice').checked=C?!!c.voice:true;
   $('levels').innerHTML=C?`<div class="card"><h3>Deine Stufen</h3><div class="scroll"><table><thead><tr><th>Einheit</th><th>Stufe</th><th>Inhalt</th><th>Widerstand</th></tr></thead><tbody>${[['easy','E'],['tempo','T'],['hard','H']].map(([k,f])=>`<tr><td>${TY[k].n}</td><td>${C.lv[k]+1} von ${TY[k].steps.length}</td><td>${stepName(k,C.lv[k])}</td><td>${de(C[f])}</td></tr>`).join('')}</tbody></table></div></div>`:''}
 $('pTake').onclick=()=>{const v=get('res');if(v==null)say('Das Bike sendet gerade keinen Widerstand. Trag die Zahl von Hand ein.');else $('pE').value=v};
@@ -685,7 +723,7 @@ function turn(id,text,f,sub,goal){const b=$(id),g=b.closest('.rg'),v=g.querySele
   v.toggleAttribute('hidden',!(f>0));v.setAttribute('stroke-dasharray',arc(f));g.querySelector('.u').textContent=sub;
   z.toggleAttribute('hidden',!goal);if(goal){const a=Math.max(0,Math.min(.985,goal[0])),e=Math.min(1,Math.max(a+.015,goal[1]));z.setAttribute('stroke-dasharray',arc(e-a));z.setAttribute('transform',`rotate(${a*360} 60 60)`)}}
 function goals(s){if(!s)return {};if(s.test)return s.t<1200?{rpm:s.test.rpm,res:s.test.res}:{};
-  if(s.ramp){const a=rampAt(s.ramp,s.t);return a.k==='warm'||a.k==='ramp'?{w:a.goal,rpm:60}:{}}
+  if(s.ramp){const a=rampAt(s.ramp,s.t);const c=rampSet(s.ramp,a);return c?{w:c.w,rpm:c.b+2,res:c.res}:a.k==='warm'||a.k==='ramp'?{w:a.goal,rpm:62}:{}}
   const w=s.plan&&where(s.plan,s.t);if(!w)return {};const B=HB[w.x.k];return {rpm:w.x.rpm,res:w.x.res,hr:B&&!s.plan.med?B:null}}
 function dash(){const s=cur,h=get('hr'),a=get('rpm'),w=get('w'),b=get('res'),k=get('kmh'),m=s?s.max:maxHr,G=goals(s),W=topW(),R=Math.max(topR(),b||0,G.res||0),pt=(g,e)=>g==null?null:[g/e-.0075,g/e+.0075];
   turn('vHr',de(h),h/m,h==null?`Maximalpuls ${m}`:`${de(h/m*100)} % vom Max${zone(h,m)<0?'':', '+ZN[zone(h,m)]}`,G.hr);
@@ -742,7 +780,7 @@ async function report(){
 }
 function show(v){document.body.classList.toggle('lv',v==='live');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(v==='coach')fillC();if(v==='live')nextCard().catch(()=>{});if(v==='prog')progress().catch(e=>say('Auswertung fehlgeschlagen: '+e.message));if(v==='log')report().catch(e=>say('Berichte konnten nicht geladen werden: '+e.message));draw()}
+  if(v==='coach'){fillC();showTable().catch(()=>{})}if(v==='live')nextCard().catch(()=>{});if(v==='prog')progress().catch(e=>say('Auswertung fehlgeschlagen: '+e.message));if(v==='log')report().catch(e=>say('Berichte konnten nicht geladen werden: '+e.message));draw()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{view='';show(b.dataset.v)});
 /* ---------- Nachtragen ---------- */
 document.addEventListener('click',e=>{if(e.target.closest('[data-man]'))openMan()});
@@ -772,7 +810,7 @@ ${s.p.map(p=>`<Trackpoint><Time>${iso(p[1])}</Time><DistanceMeters>${(p[7]*1000)
 $('exp').onclick=async()=>save(`training-sicherung-${new Date().toLocaleDateString('sv')}.json`,JSON.stringify({coach:C,maxHr,s:(await all()).filter(s=>!s.open)}),'application/json');
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const n=v=>{v=+v;if(!isFinite(v))throw Error('ungültige Werte');return v};
-    const raw=JSON.parse(await f.text()),l=(Array.isArray(raw)?raw:raw.s).map(s=>({id:n(s.id),t:n(s.t),km:n(s.km),kj:n(s.kj),max:n(s.max),demo:!!s.demo,open:false,...(s.test?{test:{res:n(s.test.res),rpm:n(s.test.rpm)}}:{}),...(s.ramp?{ramp:{kg:n(s.ramp.kg),age:n(s.ramp.age),sex:s.ramp.sex==='w'?'w':'m',w0:n(s.ramp.w0),end:s.ramp.end==null?n(s.t):n(s.ramp.end)}}:{}),...(s.man?{man:{bike:String(s.man.bike||'Unbekannt').slice(0,40),...Object.fromEntries(['hr','hrMax','w','rpm','res'].map(k=>[k,s.man[k]==null?null:n(s.man[k])]))}}:{}),...(s.rpe!=null?{rpe:n(s.rpe),note:String(s.note||'')}:{}),
+    const raw=JSON.parse(await f.text()),l=(Array.isArray(raw)?raw:raw.s).map(s=>({id:n(s.id),t:n(s.t),km:n(s.km),kj:n(s.kj),max:n(s.max),demo:!!s.demo,open:false,...(s.test?{test:{res:n(s.test.res),rpm:n(s.test.rpm)}}:{}),...(s.ramp?{ramp:{kg:n(s.ramp.kg),age:n(s.ramp.age),sex:s.ramp.sex==='w'?'w':'m',w0:n(s.ramp.w0),...(Array.isArray(s.ramp.st)&&s.ramp.warm?(q=>({warm:q(s.ramp.warm),st:s.ramp.st.map(q)}))(c=>({res:n(c.res),b:n(c.b),w:n(c.w)})):{}),end:s.ramp.end==null?n(s.t):n(s.ramp.end)}}:{}),...(s.man?{man:{bike:String(s.man.bike||'Unbekannt').slice(0,40),...Object.fromEntries(['hr','hrMax','w','rpm','res'].map(k=>[k,s.man[k]==null?null:n(s.man[k])]))}}:{}),...(s.rpe!=null?{rpe:n(s.rpe),note:String(s.note||'')}:{}),
       ...(s.plan&&Object.hasOwn(TY,s.plan.type)&&TY[s.plan.type].steps[s.plan.lv]?{plan:{type:s.plan.type,lv:n(s.plan.lv),step:n(s.plan.step),top:n(s.plan.top),med:!!s.plan.med,ph:s.plan.ph.filter(x=>Object.hasOwn(PH,x.k)).map(x=>({k:x.k,sec:n(x.sec),res:n(x.res),rpm:n(x.rpm)}))}}:{}),p:s.p.map(p=>Array.from({length:8},(_,i)=>p[i]==null?null:n(p[i])))}));
     await store('readwrite',o=>{l.forEach(s=>o.put(s))});const c=raw.coach,own=!!C;
     if(c&&!own){C={age:n(c.age),top:n(c.top),E:n(c.E),T:n(c.T),H:n(c.H),health:['ok','easy','all'].includes(c.health)?c.health:'stop',med:!!c.med,voice:!!c.voice,...(c.kg?{kg:n(c.kg)}:{}),...(c.sex?{sex:c.sex==='w'?'w':'m'}:{}),lv:Object.fromEntries(Object.keys(TY).map(k=>[k,Math.max(0,Math.min(TY[k].steps.length-1,Math.floor(n(c.lv[k]))))]))};saveC();maxHr=n(raw.maxHr);$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(x){}}
