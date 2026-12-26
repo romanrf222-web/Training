@@ -42,6 +42,38 @@ svg{display:block;width:100%;height:150px;touch-action:pan-y}svg text{fill:var(-
 .rg .o{position:relative;width:100%;max-width:230px;aspect-ratio:1;margin:8px auto;container-type:inline-size}.rg.s .o{max-width:150px}
 .rg svg{width:100%;height:100%;touch-action:auto}.rg circle{fill:none;stroke-width:9}.rg .t{stroke:color-mix(in srgb,var(--c) 24%,var(--card))}.rg .v{stroke:var(--c);stroke-linecap:round;transition:stroke-dasharray .5s}.rg .z{stroke:#fff;stroke-width:4}
 .rg b{position:absolute;inset:0;display:grid;place-items:center;font-size:29cqw;line-height:1;font-variant-numeric:tabular-nums}.rg b.l{font-size:21cqw}
+body:not(.on) .run,body.on .idle{display:none}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button{min-height:36px;padding:4px 12px;font-size:14px}.tabs [aria-pressed=true]{background:#fff;color:#141414}
+#chLive .card{padding:0;margin:0}#chLive h3{display:none}
+/* Tablet: Training ohne Scrollen auf einer Seite */
+@media(min-width:700px) and (min-height:480px){
+ body.lv{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+ .lv header{padding:4px 12px;gap:2px 16px;flex:none}.lv h1{font-size:17px}.lv nav button{min-height:38px;padding:4px 13px;font-size:15px}
+ .lv main{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:8px 12px;display:flex;flex-direction:column}
+ .lv .msg{padding:6px 12px;margin-bottom:8px;font-size:14px;line-height:1.35;flex:none}
+ .lv #live{flex:1;min-height:0;display:grid;gap:8px;grid-template:"c c" auto "l r" minmax(0,1fr) "p r" auto/minmax(0,37fr) minmax(0,63fr)}
+ .lv .ctl{grid-area:c;margin:0;gap:8px}.lv .ctl button{min-height:40px;padding:4px 13px;font-size:15px}
+ .lft{grid-area:l;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:8px}.lv .lft .card{margin:0;padding:12px 14px;flex:none}.lv #guide,.lv #next{flex:1 0 auto}
+ .lv .cue{font-size:clamp(23px,2.7vw,40px);margin:4px 0 6px}.lv #guide .dim{font-size:14px;line-height:1.35}.lv #guide .row{margin-bottom:8px}.lv .prog{margin:8px 0}
+ .lv #next p{margin:8px 0}.lv #next .row{margin-bottom:8px;gap:8px}.lv .lft button{min-height:42px;padding:4px 14px;font-size:15px}
+ .pnl{grid-area:p}.lv .pnl{margin:0;padding:10px 14px}.lv .pnl .zones{gap:3px}.lv .pnl .zones div{grid-template-columns:150px 1fr 48px;font-size:14px;line-height:1.35}.lv .pnl .zones i{height:10px}
+ .lv .pnl #chLive svg{height:104px}.lv .pnl .tip{display:none}.lv .tabs{margin-bottom:8px}
+ .rgt{grid-area:r;display:flex;flex-direction:column;gap:8px;min-height:0}
+ .rgt .grid{margin:0;gap:8px;min-height:0}#dash{flex:58}#dash2{flex:42}
+ .rgt .rg{display:flex;flex-direction:column;padding:8px 6px;min-height:0}.rgt .rg>span{flex:none;font-size:14px;line-height:1.3}.rgt .rg .u{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rgt .rg .o,.rgt .rg.s .o{flex:1;min-height:0;max-width:none;aspect-ratio:auto;margin:4px 0;container-type:size}.rgt .rg b{font-size:29cqmin}.rgt .rg b.l{font-size:21cqmin}
+ .lv #dz{margin:0;font-size:13px;line-height:1.2;text-align:center}
+ .lv #live:has(#rset:not([hidden])){grid-template-areas:"c c" "l l" "p p"}
+ .lv #live:has(#rset:not([hidden])) .rgt,.lv #live:has(#rset:not([hidden])) #next{display:none}
+}
+@media(min-width:700px) and (min-height:480px) and (max-height:660px){
+ .lv .pnl{padding:7px 12px}.lv .tabs{margin-bottom:5px}.lv .tabs button{min-height:30px;padding:2px 11px}.lv .pnl .zones{gap:0}.lv .pnl .zones div{font-size:13px}.lv .pnl #chLive svg{height:88px}
+ .lv #guide{padding:9px 12px}.lv #guide h3{margin:0 0 2px;font-size:16px}.lv #guide .cue{font-size:23px;margin:2px 0 4px}.lv #guide .dim{font-size:13px;line-height:1.3}.lv .prog{margin:6px 0;height:16px}.lv #guide .row{margin-bottom:5px}.lv #guide button{min-height:38px}
+}
+@media(min-width:700px) and (min-height:480px) and (max-aspect-ratio:1/1){
+ .lv #live{grid-template:"c" auto "l" auto "r" minmax(0,1fr) "p" auto/minmax(0,1fr)}
+ .lv #live:has(#rset:not([hidden])){grid-template:"c" auto "l" minmax(0,1fr)/minmax(0,1fr)}
+}
 @media(prefers-reduced-motion:reduce){.rg .v{transition:none}}
 .tip{min-height:24px;color:var(--dim);font-size:15px}
 .mg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.mg label{display:block;margin-bottom:4px}.mg div input,.mg select{width:100%;font-size:17px;min-height:46px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#2b2b29;color:#fff;font-family:inherit}
@@ -60,17 +92,16 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
 <div class="msg" id="msg" role="status" hidden></div>
 
 <section id="live">
- <div class="row"><button id="cBike">Bike verbinden</button><button id="cHr">Pulsgurt verbinden</button><button id="demo">Demo starten</button></div>
- <div class="row"><button id="go">Freies Training</button><button id="tgo">Vergleichsfahrt (20 min)</button><button data-man>Training nachtragen</button><button id="stop" disabled>Beenden und speichern</button><span id="state" class="dim">Bereit</span></div>
+ <div class="row ctl"><button id="cBike">Bike verbinden</button><button id="cHr">Pulsgurt verbinden</button><button id="demo" class="idle">Demo starten</button><button id="go">Freies Training</button><button id="tgo" class="idle">Vergleichsfahrt (20 min)</button><button data-man class="idle">Training nachtragen</button><button id="stop" class="run" disabled>Beenden und speichern</button><button id="full" hidden>Vollbild</button><span id="state" class="dim run">Bereit</span></div>
+ <div class="lft">
  <div class="card" id="next"></div>
  <div class="card" id="tset" hidden><h3>Vergleichsfahrt einrichten</h3><p class="dim">5 Minuten einfahren, dann 15 Minuten gleichmäßig weiter. Nimm jedes Mal dieselben Werte. Wähle sie so, dass du dabei noch in ganzen Sätzen sprechen kannst.</p>
   <div class="row"><label for="tRes">Widerstand</label><input id="tRes" type="number" min="0" max="200"><label for="tRpm">Umdrehungen/min</label><input id="tRpm" type="number" min="40" max="130"><button class="main" id="tStart">Los</button></div></div>
  <div class="card" id="rset" hidden></div>
  <div class="card" id="guide" role="status" hidden></div>
- <div class="grid" id="dash"></div><p class="dim" id="dz" hidden>Weiße Markierung am Ring: dein Ziel</p>
- <div class="grid" id="dash2"></div>
- <div class="card"><h3>Pulszonen in diesem Training</h3><div class="zones" id="zLive"></div></div>
- <div id="chLive"></div>
+ </div>
+ <div class="rgt"><div class="grid" id="dash"></div><p class="dim" id="dz" hidden>Weiße Markierung am Ring: dein Ziel</p><div class="grid" id="dash2"></div></div>
+ <div class="card pnl run"><div class="tabs" id="tabs"></div><div class="zones" id="zLive"></div><div id="chLive" hidden></div></div>
 </section>
 
 <section id="coach" hidden><h2>Dein Trainer</h2>
@@ -618,14 +649,14 @@ function wireRate(s){document.querySelectorAll('[data-r]').forEach(b=>b.onclick=
 
 /* ---------- Diagramme: je Messgröße ein eigenes ---------- */
 const LINES=[[2,'Puls','Schläge/min','var(--hr)'],[4,'Leistung','Watt','var(--w)'],[3,'Umdrehungen','U/min','var(--rpm)']];
-function lines(box,p){
-  const use=LINES.filter(l=>p.some(q=>q[l[0]]!=null));
+function lines(box,p,only=LINES){
+  const use=only.filter(l=>p.some(q=>q[l[0]]!=null));
   if(box.dataset.k!==use.map(l=>l[0]).join()+'x'){box.dataset.k=use.map(l=>l[0]).join()+'x';
     box.innerHTML=use.map(l=>`<div class="card"><h3>${l[1]} <span class="dim">(${l[2]})</span></h3><svg role="img" aria-label="${l[1]} im Verlauf"></svg><div class="tip"></div></div>`).join('')}
   use.forEach((l,n)=>plot(box.children[n],p,l));
 }
 function plot(card,p,l){
-  const svg=card.querySelector('svg'),W=svg.clientWidth,H=150,L=42,B=22;if(!W||p.length<2)return;
+  const svg=card.querySelector('svg'),W=svg.clientWidth,H=svg.clientHeight||150,L=42,B=22;if(!W||p.length<2)return;
   const step=Math.max(1,Math.floor(p.length/W)),q=p.filter((_,i)=>i%step===0),v=q.map(a=>a[l[0]]).filter(a=>a!=null);if(!v.length)return;
   let lo=Math.floor(Math.min(...v)/20)*20,hi=Math.ceil(Math.max(...v)/20)*20;if(hi===lo)hi+=20;
   const t0=p[0][0],t1=p[p.length-1][0],x=t=>L+(t-t0)/(t1-t0||1)*(W-L-8),y=a=>8+(hi-a)/(hi-lo)*(H-B-8);
@@ -655,8 +686,8 @@ function goals(s){if(!s)return {};if(s.test)return s.t<1200?{rpm:s.test.rpm,res:
   if(s.ramp){const a=rampAt(s.ramp,s.t);return a.k==='warm'||a.k==='ramp'?{w:a.goal,rpm:60}:{}}
   const w=s.plan&&where(s.plan,s.t);if(!w)return {};const B=HB[w.x.k];return {rpm:w.x.rpm,res:w.x.res,hr:B&&!s.plan.med?B:null}}
 function dash(){const s=cur,h=get('hr'),a=get('rpm'),w=get('w'),b=get('res'),k=get('kmh'),m=s?s.max:maxHr,G=goals(s),W=topW(),R=Math.max(topR(),b||0,G.res||0),pt=(g,e)=>g==null?null:[g/e-.0075,g/e+.0075];
-  turn('vHr',de(h),h/m,h==null?`Voller Ring: Maximalpuls ${m}`:`${de(h/m*100)} % vom Maximum${zone(h,m)<0?'':', '+ZN[zone(h,m)]}`,G.hr);
-  const sub=(g,e,u)=>g==null?`Skala bis ${e}${u}`:`Ziel ${g}${u}, Skala bis ${e}`;
+  turn('vHr',de(h),h/m,h==null?`Maximalpuls ${m}`:`${de(h/m*100)} % vom Max${zone(h,m)<0?'':', '+ZN[zone(h,m)]}`,G.hr);
+  const sub=(g,e,u)=>g==null?`Skala bis ${e}${u}`:`Ziel ${g}${u} (bis ${e})`;
   turn('vRpm',de(a),a/120,sub(G.rpm,120,''),pt(G.rpm,120));turn('vW',de(w),w/W,sub(G.w,W,' Watt'),pt(G.w,W));turn('vRes',de(b),b/R,sub(G.res,R,''),pt(G.res,R));
   $('dz').hidden=!Object.values(G).some(x=>x!=null);
   const T=s?s.plan?total(s.plan):s.test?1200:3600:3600,t=s?s.t:0,K=best.km>=1?best.km:20,E=best.kj>=10?best.kj:300;
@@ -665,13 +696,20 @@ function dash(){const s=cur,h=get('hr'),a=get('rpm'),w=get('w'),b=get('res'),k=g
   turn('vK',de(k,1),k/50,'Skala bis 50');turn('vC',s&&s.kj?de(s.kj):'–',s?s.kj/E:0,best.kj>=10?`Dein Rekord: ${de(E)}`:`Voller Ring: ${E}`)}
 
 /* ---------- Anzeige ---------- */
+let tab=0; // 0 = Pulszonen, sonst Verlauf aus LINES
+$('tabs').innerHTML=['Pulszonen','Puls','Watt','U/min'].map((t,i)=>`<button data-tab="${i}" aria-pressed="${i===0}">${t}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=+b.dataset.tab;for(const x of $('tabs').children)x.setAttribute('aria-pressed',x===b);draw()};
+if(document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>say('Vollbild ist hier nicht möglich.'));
+  document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Vollbild aus':'Vollbild'})}
 function draw(){
+  document.body.classList.toggle('on',!!cur);
   const h=get('hr'),s=cur;
   dash();
   $('go').textContent=!s?"Freies Training":run?'Pause':'Weiter';$('stop').disabled=!s;$('tgo').disabled=!!s;$('go').disabled=!!(s&&s.ramp&&rampAt(s.ramp,s.t).k==='ramp');guide();$('state').textContent=!s?'Bereit':run?'Aufzeichnung läuft':'Pause';
   if($('live').hidden)return;
   $('zLive').innerHTML=zones(s?stats(s).z:[0,0,0,0,0],s?s.max:maxHr,zone(h,s?s.max:maxHr));
-  if(s)lines($('chLive'),s.p.slice(-600));else{$('chLive').innerHTML='';delete $('chLive').dataset.k}
+  $('zLive').hidden=tab!==0;$('chLive').hidden=tab===0;
+  if(s&&tab)lines($('chLive'),s.p.slice(-600),[LINES[tab-1]]);else{$('chLive').innerHTML='';delete $('chLive').dataset.k}
 }
 const day=id=>new Date(id).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const monday=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
@@ -700,7 +738,7 @@ async function report(){
   `<h2>Alle Trainings</h2><div class="row"><button data-man>Training nachtragen</button></div><div class="card scroll"><table><thead><tr><th>Datum</th><th>Dauer</th><th>Puls</th><th>Watt</th><th></th></tr></thead><tbody>${list.map(x=>{const a=stats(x);return `<tr><td>${day(x.id)}${x.demo?' (Demo)':x.man?`<br><span class="dim">${esc(x.man.bike)}, nachgetragen</span>`:''}</td><td>${clock(x.t)}</td><td>${de(a.hr)}</td><td>${de(a.w)}</td><td><button data-s="${x.id}">Ansehen</button></td></tr>`}).join('')}</tbody></table></div>`;
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{view='s'+b.dataset.s;report();scrollTo(0,0)});
 }
-function show(v){for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
+function show(v){document.body.classList.toggle('lv',v==='live');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(v==='coach')fillC();if(v==='live')nextCard().catch(()=>{});if(v==='prog')progress().catch(e=>say('Auswertung fehlgeschlagen: '+e.message));if(v==='log')report().catch(e=>say('Berichte konnten nicht geladen werden: '+e.message));draw()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{view='';show(b.dataset.v)});
