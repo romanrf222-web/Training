@@ -434,6 +434,8 @@ const HB={easy:[.6,.75],tempo:[.75,.87]}; // Pulsbereich als Anteil am Maximalpu
 let C=null;try{C=JSON.parse(localStorage.coach)}catch(e){}
 const saveC=()=>{try{localStorage.coach=JSON.stringify(C)}catch(e){say('Das Profil konnte nicht gespeichert werden.')}};
 const stepOf=c=>Math.max(1,Math.round(c.top/25)),lim=(c,v)=>Math.max(1,Math.min(c.top,v));
+// Einmalig: Das Bike hat 12 Stufen, ältere Profile mit höherer Angabe anpassen
+try{if(!localStorage.top12){if(C&&C.top>12){C.top=12;C.E=Math.min(C.E,8);C.T=lim(C,C.E+2);C.H=lim(C,C.E+4);saveC()}localStorage.top12='1'}}catch(e){}
 const stepName=(t,l)=>{const s=TY[t].steps[l];return t==='easy'?`${s} Minuten`:`${s[0]} × ${s[1]} ${s[1]===1?'Minute':'Minuten'}`};
 function makePlan(type,lv,c){const s=TY[type].steps[lv],p=[],add=(k,min,res,rpm)=>p.push({k,sec:min*60,res,rpm});
   if(type==='easy'){add('warm',5,lim(c,c.E-stepOf(c)),75);add('easy',s-8,c.E,80);add('cool',3,lim(c,c.E-stepOf(c)),70)}
@@ -525,7 +527,7 @@ async function nextCard(){
   loadBest().then(()=>{if(!cur)draw()}).catch(()=>{});
   const box=$('next');if(cur){box.hidden=true;return}box.hidden=false;
   if(!C&&!demoOn){box.innerHTML='<h3>Dein Trainer wartet</h3><p>Leg einmal dein Profil an. Danach schlägt er dir jede Einheit vor und führt dich hindurch.</p><button class="main" id="toP">Profil anlegen</button>';$('toP').onclick=()=>show('coach');return}
-  const c=C||{top:25,E:8,T:10,H:12,lv:{easy:0,tempo:0,hard:0},health:'ok'},l=(await all()).filter(s=>!s.open&&!s.demo);if(cur)return;
+  const c=C||{top:12,E:4,T:6,H:8,lv:{easy:0,tempo:0,hard:0},health:'ok'},l=(await all()).filter(s=>!s.open&&!s.demo);if(cur)return;
   const a=advise(l,c,tired);
   if(!a){box.innerHTML='<h3>Bitte erst ärztlich abklären</h3><p>Mit deinen Angaben plant der Trainer noch kein Training. Lass dir sagen, welche Belastung für dich in Ordnung ist, und trag es dann im Profil ein.</p>';return}
   const min=l.filter(s=>Date.now()-s.id<7*DAY).reduce((n,s)=>n+s.t,0)/60;
@@ -627,7 +629,7 @@ function wireRamp(s){const b=$('rHr');if(b)b.onclick=()=>{maxHr=+b.dataset.v;$('
 function rampProgress(real){const v=real.filter(s=>s.ramp).map(s=>({s,r:rampRes(s)})).filter(x=>x.r.ok).reverse(),c=C;if(!c||c.health==='stop'||c.health==='easy')return '';
   const x=rampReady(real,c),n=v.length,due=rampDue(real,Date.now());
   return `<div class="card"><h3>Rampentest (VO2max)</h3>${n?`<p>${n>1?rampDiff(v[n-1].r.v-v[0].r.v,'deinem ersten Test'):'Dein Ausgangswert steht. Sinnvoll ist eine Wiederholung nach etwa 8 Wochen.'}</p><p class="dim">Hauptwert (Storer 1990), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.v]),'')}<p class="dim">Zum Vergleich (FRIEND 2018), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.f]),'')}<p class="dim">Ob du besser wirst, beurteilt die App am Hauptwert. Vergleiche nie den einen Wert mit dem anderen.</p>`:''}${x.ready?(due?'<p>Du bist bereit für einen Test. Der Trainer schlägt ihn unter „Training“ vor.</p>':''):`<p>${n?'Vor dem nächsten Test fehlt noch etwas:':'Noch nicht sinnvoll. Der Trainer schlägt den Test vor, sobald deine Trainings genug Grundfitness zeigen:'}</p>${critList(x)}`}</div>`}
-function fillC(){const c=C||{};$('pAge').value=c.age||'';$('pTop').value=c.top||'';$('pE').value=c.E||'';$('pHealth').value=c.health||'';$('pMed').checked=!!c.med;$('pVoice').checked=C?!!c.voice:true;
+function fillC(){const c=C||{};$('pAge').value=c.age||'';$('pTop').value=c.top||12;$('pE').value=c.E||'';$('pHealth').value=c.health||'';$('pMed').checked=!!c.med;$('pVoice').checked=C?!!c.voice:true;
   $('levels').innerHTML=C?`<div class="card"><h3>Deine Stufen</h3><div class="scroll"><table><thead><tr><th>Einheit</th><th>Stufe</th><th>Inhalt</th><th>Widerstand</th></tr></thead><tbody>${[['easy','E'],['tempo','T'],['hard','H']].map(([k,f])=>`<tr><td>${TY[k].n}</td><td>${C.lv[k]+1} von ${TY[k].steps.length}</td><td>${stepName(k,C.lv[k])}</td><td>${de(C[f])}</td></tr>`).join('')}</tbody></table></div></div>`:''}
 $('pTake').onclick=()=>{const v=get('res');if(v==null)say('Das Bike sendet gerade keinen Widerstand. Trag die Zahl von Hand ein.');else $('pE').value=v};
 $('profil').onsubmit=e=>{e.preventDefault();const o=C||{lv:{easy:0,tempo:0,hard:0}},age=+$('pAge').value,top=+$('pTop').value,E=+$('pE').value;
@@ -675,7 +677,7 @@ const RL=2*Math.PI*50,arc=f=>`${(Math.max(0,Math.min(1,f||0))*RL).toFixed(1)} 40
 const ring=(n,v,f,c,sub='',o={})=>`<div class="rg${o.s?' s':''}" style="--c:var(--${c})"><span>${n}</span><div class="o"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)"><circle class="t" cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" stroke-dasharray="${arc(f)}"${f>0?'':' hidden'}/><circle class="z" cx="60" cy="60" r="57.5" hidden/></g></svg><b${o.id?` id="${o.id}"`:''}${v.length>4?' class="l"':''}>${v}</b></div><span class="u">${sub}</span></div>`;
 let best={km:0,kj:0,w:0};
 async function loadBest(){const n={km:0,kj:0,w:0};for(const s of await all())if(!s.demo&&!s.open&&!s.man){n.km=Math.max(n.km,s.km);n.kj=Math.max(n.kj,s.kj);for(const p of s.p)if(p[4]>n.w)n.w=p[4]}best=n}
-const topW=()=>Math.max(200,Math.ceil(best.w/50)*50),topR=()=>C?C.top:25;
+const topW=()=>Math.max(300,Math.ceil(best.w/50)*50),topR=()=>C?C.top:12;
 $('dash').innerHTML=[['Puls','vHr','hr'],['Umdrehungen','vRpm','rpm'],['Leistung','vW','w'],['Widerstand','vRes','res']].map(x=>ring(x[0],'–',0,x[2],'',{id:x[1]})).join('');
 $('dash2').innerHTML=[['Zeit','vT'],['Distanz (km)','vD'],['Tempo (km/h)','vK'],['Energie (kcal, ca.)','vC']].map(x=>ring(x[0],'–',0,'neu','',{id:x[1],s:1})).join('');
 // goal: [von, bis] als Anteil des Rings
