@@ -524,8 +524,8 @@ function adapt(s,rpe,c){const p=s.plan,k=p.type,F={easy:'E',tempo:'T',hard:'H'}[
 
 let tired=false;
 let TAB=null;
-function fitTH(c){if(!TAB||TAB.n<4||!c)return false;const e=watt(TAB,c.E,80);if(!e)return false;
-  const max=q=>{let m=lim(c,c.E+1);for(let x=c.E+1;x<=c.top;x++){const y=watt(TAB,x,85);if(y&&y.w<=e.w*q)m=Math.max(m,x)}return m},T=Math.min(c.T,max(1.6)),H=Math.max(T,Math.min(c.H,max(2.2))),d=T!==c.T||H!==c.H;c.T=T;c.H=H;return d}
+function fitTH(c){if(!TAB||TAB.n<4||!c)return false;const e=watt(TAB,c.E,81);if(!e)return false;
+  const max=q=>{let m=lim(c,c.E+1);for(let x=c.E+1;x<=c.top;x++){const y=watt(TAB,x,86);if(y&&y.w<=e.w*q)m=Math.max(m,x)}return m},T=Math.min(c.T,max(1.6)),H=Math.max(T,Math.min(c.H,max(2.2))),d=T!==c.T||H!==c.H;c.T=T;c.H=H;return d}
 async function nextCard(){
   loadBest().then(()=>{if(!cur)draw()}).catch(()=>{});
   const box=$('next');if(cur){box.hidden=true;return}box.hidden=false;
@@ -548,11 +548,12 @@ async function nextCard(){
 /* ---------- Watt-Tabelle des Bikes ----------
    Das Bike misst keine Watt, es liest sie aus einer Tabelle: je Widerstand und je 5er-Schritt der Trittzahl ein fester Wert.
    learn() sammelt diese Werte aus echten Trainings. Fehlende Felder werden geschätzt: Watt = k(Stufe) × U/min^x. */
-const WB=[60,65,70,75,80,85],NOTE_W='Dein Bike misst die Watt sehr wahrscheinlich nicht, sondern berechnet sie aus Widerstand und Umdrehungen.';
+// Umsprung des Bikes laut Aufzeichnung: 61–65, 66–70, … 86–90 U/min. b ist jeweils die untere Grenze.
+const WB=[61,66,71,76,81,86],bkt=v=>Math.floor((Math.round(v)-1)/5)*5+1,NOTE_W='Dein Bike misst die Watt sehr wahrscheinlich nicht, sondern berechnet sie aus Widerstand und Umdrehungen.';
 const median=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};
 function learn(l){const raw=new Map();
   for(const s of l)if(!s.demo&&!s.man)for(let i=1;i<s.p.length;i++){const p=s.p[i],o=s.p[i-1];
-    if(p[3]>=40&&p[3]<110&&p[4]>0&&p[5]>=1&&o[5]===p[5]&&o[4]===p[4]){const b=Math.floor(p[3]/5)*5,k=p[5]+'|'+b;let e=raw.get(k);if(!e)raw.set(k,e={res:p[5],b,v:[]});e.v.push(p[4])}}
+    if(p[3]>=40&&p[3]<110&&p[4]>0&&p[5]>=1&&o[5]===p[5]&&o[4]===p[4]){const b=bkt(p[3]),k=p[5]+'|'+b;let e=raw.get(k);if(!e)raw.set(k,e={res:p[5],b,v:[]});e.v.push(p[4])}}
   return table([...raw.values()].filter(e=>e.v.length>=5).map(e=>({res:e.res,b:e.b,w:median(e.v)})))}
 function table(cells){const by=new Map();for(const c of cells){if(!by.has(c.res))by.set(c.res,[]);by.get(c.res).push(c)}
   let xx=0,xy=0;for(const q of by.values()){const X=q.map(c=>Math.log(c.b+2)),Y=q.map(c=>Math.log(c.w)),a=mean(X),b=mean(Y);X.forEach((x,i)=>{xx+=(x-a)**2;xy+=(x-a)*(Y[i]-b)})}
@@ -563,8 +564,8 @@ function watt(T,res,b){const w=T.cell.get(res+'|'+b);if(w!=null)return {w,known:
   const [r0,k0]=L[i-1],[r1,k1]=L[i],k=Math.max(Math.min(k0,k1)*.3,k0+(k1-k0)*(res-r0)/(r1-r0));return {w:Math.round(k*(b+2)**T.x),known:false}}
 // Einstellung je Minute: möglichst nah am Zielwert, Widerstand nie zurück, bis 74 U/min, darüber nur wenn nötig
 function rampSteps(T,top,w0){const all=[];for(let res=1;res<=top;res++)for(const b of WB){const e=watt(T,res,b);if(e)all.push({res,b,w:e.w})}
-  const pick=(l,g)=>l.reduce((m,c)=>{const v=Math.abs(c.w-g)+(c.b>70?20:(c.b-60)*.3);return !m||v<m.v?{...c,v}:m},null),clean=c=>c&&{res:c.res,b:c.b,w:c.w};
-  const warm=clean(pick(all.filter(c=>c.b===60),w0)),st=[];let o=warm;
+  const pick=(l,g)=>l.reduce((m,c)=>{const v=Math.abs(c.w-g)+(c.b>71?20:(c.b-61)*.3);return !m||v<m.v?{...c,v}:m},null),clean=c=>c&&{res:c.res,b:c.b,w:c.w};
+  const warm=clean(pick(all.filter(c=>c.b===WB[0]),w0)),st=[];let o=warm;
   for(let n=1;n<=40;n++){const g=w0+R_STEP*n,c=clean(pick(all.filter(c=>c.res>=o.res&&c.w>=o.w+5),g));if(!c)break;if(n>1&&Math.abs(o.w-g)<Math.abs(c.w-g)){st.push(o);continue}st.push(c);o=c}
   return {warm,st}}
 const demoTable=top=>table(Array.from({length:top},(_,i)=>WB.map(b=>({res:i+1,b,w:Math.round(228/top*(i+1)*(b/60)**1.7)}))).flat());
@@ -600,13 +601,13 @@ function calEnd(t){K.tar=null;K.rest=null;K.end=K.n;beep(660,880,1100);talk(t+' 
 const calSkip=x=>{for(const c of calCells())if(c.res>=x.res&&c.b>=x.b)K.skip.add(calKey(c))};
 function calHard(){if(!K.tar)return;calSkip(K.tar);calRest('Gut, das lassen wir aus.');draw()}
 // Abweichung vom Ziel: '' heißt passt
-function calOff(){const c=K.tar,b=get('res'),v=get('rpm');if(b!==c.res)return b==null?'Kein Widerstand':b<c.res?'hoch':'runter';return v==null||v<c.b?'schneller':v>=c.b+5?'langsamer':''}
+function calOff(){const c=K.tar,b=get('res'),v=get('rpm');if(b!==c.res)return b==null?'Kein Widerstand':b<c.res?'hoch':'runter';return v==null||bkt(v)<c.b?'schneller':bkt(v)>c.b?'langsamer':''}
 function calTick(){const p=cur.p[cur.p.length-1],o=cur.p[cur.p.length-2],hr=recent(cur.demo?50:5);K.n++;
-  if(o&&p[3]>=40&&p[3]<110&&p[4]>0&&p[5]>=1&&o[5]===p[5]&&o[4]===p[4]){const k=p[5]+'|'+Math.floor(p[3]/5)*5;K.cnt.set(k,(K.cnt.get(k)||0)+1);K.w.set(k,p[4])}
+  if(o&&p[3]>=40&&p[3]<110&&p[4]>0&&p[5]>=1&&o[5]===p[5]&&o[4]===p[4]){const k=p[5]+'|'+bkt(p[3]);K.cnt.set(k,(K.cnt.get(k)||0)+1);K.w.set(k,p[4])}
   if(K.end!=null){if(!K.fin&&K.n-K.end>=CAL_COOL){K.fin=true;beep(880,1100);talk('Fertig. Du kannst jetzt beenden und speichern.',true)}return}
   const watch=hr!=null&&!(C&&C.med);
   if(K.rest!=null){const d=K.n-K.rest;if(d<180&&(d<CAL_REST||watch&&hr>cur.max*.7))return;K.rest=null}
-  else if(watch&&hr>=cur.max*.85){calRest('Dein Puls ist hoch.');return}
+  else if(watch&&hr>=cur.max*.8){calRest('Dein Puls ist hoch.');return}
   if(K.tar){const k=calKey(K.tar);if(calHas(k)){beep(1100);K.last_=K.tar;K.tar=null}else if(K.n-K.t0>45){if(calOff()==='schneller'&&(get('w')||0)>=120){calSkip(K.tar);calRest('Das lassen wir aus.');return}K.skip.add(k);K.last_=K.tar;K.tar=null}}
   if(!K.tar){const c=calNext();if(!c){calEnd(calCells().every(x=>calHas(calKey(x)))?'Super, alle Felder sind gemessen.':'Geschafft, für heute ist alles gemessen.');return}
     const same=K.last_&&K.last_.res===c.res&&get('res')===c.res;K.tar=c;K.t0=K.said=K.n;K.hold=false;talk(same?`Jetzt ${c.b+2} Umdrehungen.`:`Stufe ${c.res}. ${c.b+2} Umdrehungen.`,true);return}
@@ -621,7 +622,7 @@ function calView(g){if(!g.querySelector('#ch')){g.innerHTML='<h3 id="ch"></h3><d
   $('cc').textContent=K.fin?'Fertig, du kannst speichern':K.end!=null?'Locker ausfahren':K.rest!=null?'Erholen, locker treten':!c?'Gleich geht es los':off==='hoch'||off==='runter'?`Widerstand ${off} auf ${c.res}`:off==='schneller'?`Schneller, Ziel ${c.b+2}`:off==='langsamer'?`Langsamer, Ziel ${c.b+2}`:off||'Halten';
   $('ci').textContent=c?`Stufe ${c.res}, ${c.b+2} U/min (${c.b}–${c.b+4} zählt)`:K.end!=null||K.rest!=null?'Stufe 2':'';
   $('cp').innerHTML=Array.from({length:cur.cal.top},(_,i)=>{const d=WB.filter(b=>calHas(i+1+'|'+b)).length;return `<i class="${d===WB.length?'now':''}" style="flex:1;height:${12+88*d/WB.length}%"></i>`}).join('')}
-function demoCal(){const c=K.tar||{res:2,b:60},v=now.rpm?now.rpm.v:60,t=c.b+2,rpm=Math.abs(t-v)<4?t:v+Math.sign(t-v)*4,res=c.res,w=Math.round(19*res*(Math.floor(rpm/5)*5/60)**1.7),z=get('hr')||95;
+function demoCal(){const c=K.tar||{res:2,b:WB[0]},v=now.rpm?now.rpm.v:60,t=c.b+2,rpm=Math.abs(t-v)<4?t:v+Math.sign(t-v)*4,res=c.res,w=Math.round(19*res*(bkt(rpm)/60)**1.7),z=get('hr')||95;
   put({res,rpm,w,kmh:rpm/2.9,hr:Math.round(z+(Math.min(178,85+w*.4)-z)*.06)})}
 const calCard=s=>s.cal?`<div class="card"><h3>Bike einmessen${s.demo?' (Demo)':''}</h3><p>${s.demo?'Demo-Werte kommen nicht in die Watt-Tabelle.':`Aus dieser Fahrt stammen Werte für ${learn([s]).cell.size} Felder. Die Tabelle findest du unter „Trainer“. Noch offene Felder misst du beim nächsten Mal.`}</p></div>`:'';
 
