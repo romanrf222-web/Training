@@ -75,6 +75,7 @@ body:not(.on) .run,body.on .idle{display:none}
  .lv #live:has(#rset:not([hidden])){grid-template:"c" auto "l" minmax(0,1fr)/minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){.rg .v{transition:none}}
+summary{cursor:pointer;padding:10px 0;color:#86b6ef}
 .tip{min-height:24px;color:var(--dim);font-size:15px}
 .mg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.mg label{display:block;margin-bottom:4px}.mg div input,.mg select{width:100%;font-size:17px;min-height:46px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#2b2b29;color:#fff;font-family:inherit}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:500}
@@ -87,7 +88,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
 </head>
 <body>
 <header><h1>Mein Indoor-Training</h1><nav id="nav">
-<button data-v="live">Training</button><button data-v="coach">Trainer</button><button data-v="prog">Fortschritt</button><button data-v="log">Berichte</button><button data-v="test">Bike-Test</button><button data-v="set">Einstellungen</button></nav></header>
+<button data-v="live">Training</button><button data-v="coach">Trainer</button><button data-v="prog">Fortschritt</button><button data-v="log">Berichte</button><button data-v="rec">Erholung</button><button data-v="test">Bike-Test</button><button data-v="set">Einstellungen</button></nav></header>
 <main>
 <div class="msg" id="msg" role="status" hidden></div>
 
@@ -156,6 +157,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
   <p class="dim">Gib demselben Rad immer denselben Namen. Watt und Widerstand weichen von Rad zu Rad ab, deshalb vergleicht die App nur Fahrten auf demselben Rad.</p>
   <div class="row"><button class="main">Speichern</button><button type="button" id="mNo">Abbrechen</button></div></form></section>
 
+<section id="rec" hidden><h2>Erholungs-Check</h2><div id="rbox"></div><div id="rlist"></div></section>
+
 <section id="test" hidden><h2>Bike-Test</h2>
  <p>Trenne zuerst den Fernseher vom Bike. Tritt dann in die Pedale, verbinde das Bike und warte etwa 20 Sekunden. Kopiere danach den Bericht und schick ihn mir.</p>
  <div class="row"><button class="main" id="tBike">Bike verbinden</button><button id="copy">Bericht kopieren</button></div>
@@ -163,7 +166,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
 
 <section id="set" hidden><h2>Einstellungen</h2>
  <div class="card"><h3><label for="max">Maximalpuls</label></h3><div class="row"><input id="max" type="number" min="100" max="230"> <span class="dim">Trage den Wert aus deinem Polar-Profil ein. Daraus werden die Pulszonen berechnet.</span></div></div>
- <div class="card"><h3>Datensicherung</h3><p class="dim">Deine Trainings liegen nur in diesem Browser. Wer die Browserdaten löscht, löscht auch sie. Sichere deshalb ab und zu.</p>
+ <div class="card"><h3>Datensicherung</h3><p class="dim">Deine Trainings und Erholungs-Checks liegen nur in diesem Browser. Wer die Browserdaten löscht, löscht auch sie. Sichere deshalb ab und zu.</p>
  <div class="row"><button id="exp">Sicherung speichern</button><label class="file">Sicherung laden<input type="file" id="imp" accept=".json,application/json"></label></div></div>
 </section>
 </main>
@@ -195,6 +198,9 @@ function parseBike(d){
 // Heart Rate Measurement (0x2A37)
 function parseHr(d){const f=d.getUint8(0),v=f&1?d.getUint16(1,true):d.getUint8(1);
   return (f&4)&&!(f&2)?null:v||null}
+// Abstände zwischen Herzschlägen in Millisekunden (Bit 4, Einheit 1/1024 s)
+function parseRr(d){const f=d.getUint8(0),o=[];if(!(f&16)||(f&4)&&!(f&2))return o;
+  for(let i=1+(f&1?2:1)+(f&8?2:0);i+1<d.byteLength;i+=2)o.push(d.getUint16(i,true)/1.024);return o}
 // Kurbelumdrehungen aus zwei aufeinanderfolgenden Messungen
 function crankRpm(prev,revs,time){if(!prev)return null;const dt=(time-prev.time&65535)/1024,dr=revs-prev.revs&65535;return dt>0?dr/dt*60:null}
 let crank=null;
@@ -243,10 +249,11 @@ async function setupBike(dev){
   if(!ok)say('Verbunden, aber das Datenformat ist noch unbekannt. Bitte schick mir den Bericht aus „Bike-Test“.');
 }
 async function setupHr(dev){const g=await dev.gatt.connect(),s=await g.getPrimaryService(S('180d'));
-  await listen(await s.getCharacteristic(S('2a37')),d=>({hr:parseHr(d)}))}
+  await listen(await s.getCharacteristic(S('2a37')),d=>{rrIn(parseRr(d));return{hr:parseHr(d)}})}
 const KIND={bike:{name:'Bike',btn:['cBike','tBike'],setup:setupBike,req:{acceptAllDevices:true,optionalServices:OPT}},
-  hr:{name:'Pulsgurt',btn:['cHr'],setup:setupHr,req:{filters:[{services:[S('180d')]}]}}};
-function paint(k,t,busy){for(const b of KIND[k].btn){$(b).textContent=t;$(b).disabled=!!busy}}
+  hr:{name:'Pulsgurt',btn:['cHr','cHr2'],setup:setupHr,req:{filters:[{services:[S('180d')]}]}}};
+let hrPaint=['Pulsgurt verbinden',false];
+function paint(k,t,busy){if(k==='hr')hrPaint=[t,!!busy];for(const b of KIND[k].btn){if(!$(b))continue;$(b).textContent=t;$(b).disabled=!!busy}}
 const idle=k=>paint(k,KIND[k].name+' verbinden');
 async function connect(k){
   const L=link[k],K=KIND[k];
@@ -277,7 +284,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(diag.join('\
 
 /* ---------- Demo ---------- */
 let demoOn=false,demoT,dn=0;
-function toggleDemo(){
+function toggleDemo(){recStop();
   if(cur){say('Beende zuerst das laufende Training.');return}
   demoOn=!demoOn;$('demo').textContent=demoOn?'Demo beenden':'Demo starten';clearInterval(demoT);
   for(const k in now)delete now[k];
@@ -298,7 +305,7 @@ let cur=null,run=false,last=0,lastSave=0,lock=null;
 let maxHr=185;try{maxHr=+localStorage.maxHr||185}catch(e){}
 $('max').value=maxHr;
 $('max').onchange=e=>{const v=+e.target.value;if(v>=100&&v<=230){maxHr=v;try{localStorage.maxHr=v}catch(x){}draw()}else e.target.value=maxHr};
-async function wake(){try{if(run&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen')}catch(e){}}
+async function wake(){try{if((run||R)&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',wake);
 let tcfg={res:10,rpm:80};try{tcfg=JSON.parse(localStorage.tcfg)||tcfg}catch(e){}
 $('tRes').value=tcfg.res;$('tRpm').value=tcfg.rpm;
@@ -313,7 +320,7 @@ function guide(){const g=$('guide');g.hidden=!(cur&&(cur.test||cur.plan||cur.ram
   const phase=t<300?`Einfahren, noch ${clock(300-t)}`:t<1200?`Gleichmäßig weiter, noch ${clock(1200-t)}`:'Geschafft! Du kannst jetzt beenden und speichern.';
   const hint=t>=1200?'':b!=null&&b!==res?`Stell den Widerstand auf ${res} (jetzt ${b}).`:a==null?'Es kommen keine Umdrehungen an.':a<rpm-5?'Tritt etwas schneller.':a>rpm+5?'Tritt etwas langsamer.':'Genau richtig, so halten.';
   g.innerHTML=`<h3>${phase}</h3><b>${hint}</b> <span class="dim">Ziel: Widerstand ${res}, ${rpm} U/min${b==null?'. Das Bike sendet keinen Widerstand, achte selbst darauf.':''}</span>`}
-$('go').onclick=()=>{
+$('go').onclick=()=>{recStop();
   if(!cur){$('tset').hidden=$('rset').hidden=true;if(['hr','rpm','w'].every(k=>get(k)==null)){say('Es kommen noch keine Messwerte an. Verbinde Bike oder Pulsgurt oder starte die Demo.');return}
     cur={id:Date.now(),t:0,km:0,kj:0,p:[],max:maxHr,demo:demoOn,open:true};if(!demoOn)say('');
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
@@ -505,7 +512,7 @@ function advise(l,c,tired,t=Date.now()){
   const week=l.filter(s=>t-s.id<7*DAY).length;
   if(h&&hi<(week>=3?2:1))return E('Zwischen zwei harten Einheiten kommt etwas Lockeres.');
   const tempo=l.filter(s=>done(s)&&s.plan.type==='tempo').length,type=tempo<2||(h&&(h.ramp||(h.plan||{}).type==='hard'))?'tempo':'hard';
-  return {type,lv:c.lv[type],why:type==='hard'?'Du bist erholt. Intervalle fordern Herz und Kreislauf am stärksten.':'Du bist erholt. Heute übst du, ein höheres Tempo länger zu halten.'}}
+  return {type,lv:c.lv[type],why:type==='hard'?'Seit der letzten harten Einheit war genug Pause. Intervalle fordern Herz und Kreislauf am stärksten.':'Heute übst du, ein höheres Tempo länger zu halten.'}}
 
 // Nach der Bewertung: immer nur eine Stellschraube ändern
 function adapt(s,rpe,c){const p=s.plan,k=p.type,F={easy:'E',tempo:'T',hard:'H'}[k],st=stepOf(c),full=s.t>=total(p)-p.ph[p.ph.length-1].sec-10,top=TY[k].steps.length-1;
@@ -536,10 +543,10 @@ async function nextCard(){
   const min=l.filter(s=>Date.now()-s.id<7*DAY).reduce((n,s)=>n+s.t,0)/60;
   const opt=['easy'].concat(c.health==='easy'||(!demoOn&&l.filter(s=>done(s)&&!isHard(s)).length<4)?[]:['tempo','hard'],c.health==='easy'?[]:['ramp']);
   const len=(t,v)=>de(total(makePlan(t,v,c))/60);
-  box.innerHTML=`<h3>Nächste Einheit: ${a.type==='test'?'Vergleichsfahrt, 20 Minuten':a.type==='ramp'?'Rampentest, etwa 25 Minuten':`${TY[a.type].n}, ${a.type==='easy'?'':stepName(a.type,a.lv)+', '}${len(a.type,a.lv)} Minuten`}</h3><p>${a.why}</p>
+  box.innerHTML=`<h3>Nächste Einheit: ${a.type==='test'?'Vergleichsfahrt, 20 Minuten':a.type==='ramp'?'Rampentest, etwa 25 Minuten':`${TY[a.type].n}, ${a.type==='easy'?'':stepName(a.type,a.lv)+', '}${len(a.type,a.lv)} Minuten`}</h3><p>${a.why}${a.type==='easy'?'':recNote()}</p>
    <div class="row"><button class="main" id="nGo">Einheit starten</button><button id="nTired" aria-pressed="${tired}">${tired?'Doch wieder fit':'Ich bin müde'}</button></div>
    <div class="row"><span class="dim">Lieber etwas anderes:</span>${opt.map(t=>`<button data-t="${t}">${t==='ramp'?'Rampentest (VO2max)':TY[t].n}</button>`).join('')}</div>
-   <p class="dim">Letzte 7 Tage: ${de(min)} von 150 Minuten (Wochenziel der WHO). Nach Beintraining im Gym am selben Tag lieber locker fahren.</p>`;
+   <p class="dim">Letzte 7 Tage: ${de(min)} von 150 Minuten (WHO-Ziel). Nach Beintraining am selben Tag lieber locker fahren.</p>`;
   const begin=(t,v)=>{if(t==='ramp'){openRamp(l,c);return}$('rset').hidden=true;if(get('hr')==null||get('rpm')==null){say('Verbinde zuerst Bike und Pulsgurt. Zum Ausprobieren starte die Demo.');return}
     if(t==='test'){const o=l.find(s=>s.test&&testRide(s).ok);$('tRes').value=o?o.test.res:c.E;$('tRpm').value=o?o.test.rpm:80;$('tStart').onclick();return}
     K={};$('go').onclick();if(cur){cur.plan=makePlan(t,v,c);tired=false;draw()}};
@@ -835,8 +842,68 @@ async function report(){
 }
 function show(v){document.body.classList.toggle('lv',v==='live');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(v==='coach'){fillC();showTable().catch(()=>{})}if(v==='live')nextCard().catch(()=>{});if(v==='prog')progress().catch(e=>say('Auswertung fehlgeschlagen: '+e.message));if(v==='log')report().catch(e=>say('Berichte konnten nicht geladen werden: '+e.message));draw()}
+  if(v==='coach'){fillC();showTable().catch(()=>{})}if(v==='live')nextCard().catch(()=>{});if(v==='prog')progress().catch(e=>say('Auswertung fehlgeschlagen: '+e.message));if(v==='rec')recView();else recStop();if(v==='log')report().catch(e=>say('Berichte konnten nicht geladen werden: '+e.message));draw()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{view='';show(b.dataset.v)});
+/* ---------- Erholungs-Check (HRV) ----------
+   2 Minuten ruhig liegen, 3 Minuten messen. Bewertet wird nur der Schnitt über 7 Tage gegen die eigenen Werte.
+   Das Ergebnis ändert nie den Plan, es ergibt höchstens einen kleinen Hinweis in Klammern. */
+const SETTLE=120,MEAS=180,RQ=[['Schlaf',['Schlecht','Mittel','Gut']],['Müdigkeit',['Sehr müde','Etwas müde','Frisch']],['Stress',['Viel','Etwas','Wenig']]];
+let recs=[];try{recs=JSON.parse(localStorage.hrv)||[]}catch(e){}
+const saveR=()=>{try{localStorage.hrv=JSON.stringify(recs);return true}catch(e){say('Der Erholungs-Check konnte nicht gespeichert werden.');return false}};
+const dayKey=t=>new Date(t).toLocaleDateString('sv');
+let R=null; // laufende Messung: {t0,rr:[ms oder null als Lücke],at,demo}
+function rrIn(a,at=Date.now()){if(!R||!a.length)return;const t=(at-R.t0)/1000*(R.demo?10:1),gap=!R.demo&&R.at&&at-R.at>3500;R.at=at;if(t<SETTLE||t>=SETTLE+MEAS)return;if(gap)R.rr.push(null);R.rr.push(...a)}
+// RMSSD aus Schlagabständen. Schläge, die über 20 % vom Median ihrer Nachbarn abweichen, gelten als Störung.
+function rmssd(rr){const ok=rr.map((v,i)=>{if(v==null||v<300||v>2000)return false;const m=median(rr.slice(Math.max(0,i-5),i+6).filter(x=>x!=null));return Math.abs(v-m)<=.2*m});
+  let s=0,k=0;for(let i=1;i<rr.length;i++)if(ok[i]&&ok[i-1]){s+=(rr[i]-rr[i-1])**2;k++}
+  const b=rr.filter(x=>x!=null),g=rr.filter((x,i)=>ok[i]);return{rm:k?Math.sqrt(s/k):0,hr:g.length?60000/mean(g):0,bad:b.length?1-g.length/b.length:1,sec:b.reduce((x,y)=>x+y,0)/1000}}
+function recEval(l,t=Date.now()){const D=864e5,w=l.filter(x=>t-x.id<7*D&&x.id<=t),base=l.filter(x=>t-x.id<60*D&&x.id<=t),ln=a=>a.map(x=>Math.log(x.rm)),e=Math.exp;
+  const m=mean(ln(base)),sd=base.length>1?Math.sqrt(ln(base).reduce((s,v)=>s+(v-m)**2,0)/(base.length-1)):0,span=base.length?(new Date(dayKey(base[base.length-1].id))-new Date(dayKey(base[0].id)))/D:0;
+  const ready=base.length>=10&&span>=13,wk=w.length>=3?mean(ln(w)):null,o={n:base.length,span,ready,week:wk==null?null:e(wk),lo:e(m-sd/2),hi:e(m+sd/2),hr:w.length?mean(w.map(x=>x.hr)):null};
+  o.low=ready&&wk!=null&&wk<m-sd/2;const c=l[l.length-1];o.today=c&&dayKey(c.id)===dayKey(t)?c:null;o.feel=!!o.today&&o.today.q[0]+o.today.q[1]+o.today.q[2]<=5;return o}
+const HINT='(Eventuell wäre heute ein lockeres Training günstiger. Nur ein Hinweis, keine feste Aussage.)';
+const recNote=()=>{const e=recEval(recs);return e.today&&(e.low||e.feel)?` <small class="dim">${HINT}</small>`:''};
+function recStop(){if(!R)return;clearInterval(R.iv);R=null;if(lock&&!run){lock.release();lock=null}if(!$('rec').hidden)recView()}
+function recStart(){if(cur){say('Beende zuerst das laufende Training.');return}
+  if(!demoOn&&get('hr')==null){say('Verbinde zuerst den Pulsgurt und warte, bis er einen Puls sendet.');return}
+  say('');R={t0:Date.now(),rr:[],at:0,demo:demoOn,seen:false};beep(660);wake();
+  R.iv=setInterval(recTick,1000);recView()}
+function recTick(){if(!R)return;const t=(Date.now()-R.t0)/1000*(R.demo?10:1);
+  if(R.demo)rrIn(Array.from({length:10},(_,i)=>1000+45*Math.sin(t+i*1.4)+Math.random()*30));
+  if(t>=SETTLE&&!R.seen){R.seen=true;beep(660,880)}
+  if(t<SETTLE+MEAS){const late=!R.demo&&t>8&&Date.now()-(R.at||R.t0)>6000;
+    $('rT').textContent=t<SETTLE?`Ruhig liegen, noch ${clock(SETTLE-t)}`:`Messung läuft, noch ${clock(SETTLE+MEAS-t)}`;
+    $('rI').textContent=late?'Es kommen keine Herzschlag-Daten an. Sitzt der Gurt fest und ist er angefeuchtet?':'Bleib still liegen, atme normal und sprich nicht. Am Ende hörst du drei Töne.';return}
+  const x=rmssd(R.rr),demo=R.demo;recStop();beep(660,880,1100);recDone(x,demo)}
+function recDone(x,demo){const b=$('rbox');
+  if(x.sec<MEAS*.9||x.bad>.05||!x.rm){b.innerHTML=`<div class="card"><h3>Diese Messung war zu ungenau</h3><p>${x.sec<MEAS*.9?'Es fehlen Herzschläge in der Aufzeichnung.':`${de(x.bad*100)} % der Herzschläge passten nicht ins Muster. Erlaubt sind 5 %.`} Sie wird nicht gespeichert.</p><p class="dim">Feuchte den Gurt an, zieh ihn etwas fester und bleib still liegen. Passiert das trotz gutem Sitz immer wieder, kann es auch an einem unregelmäßigen Herzschlag liegen. Das kann die App nicht unterscheiden, frag dann ärztlich nach.</p><button class="main" id="rAgain">Zurück</button></div>`;$('rAgain').onclick=recView;return}
+  b.innerHTML=`<form class="card" id="rq"><h3>Drei kurze Fragen</h3><p class="dim">Antworte nach Gefühl. Das Ergebnis siehst du danach.</p><div class="mg">${RQ.map((q,i)=>`<div><label for="rq${i}">${q[0]}</label><select id="rq${i}" required><option value="">Bitte wählen</option>${q[1].map((a,j)=>`<option value="${j+1}">${a}</option>`).join('')}</select></div>`).join('')}</div><p></p><button class="main">Fertig</button></form>`;
+  $('rq').onsubmit=e=>{e.preventDefault();const c={id:Date.now(),rm:+x.rm.toFixed(1),hr:+x.hr.toFixed(1),q:[0,1,2].map(i=>+$('rq'+i).value)};
+    if(demo)say(`Demo: Ruhepuls ${de(c.hr)}, HRV ${de(c.rm)} ms. Demo-Werte werden nicht gespeichert.`);
+    else{recs=recs.filter(y=>dayKey(y.id)!==dayKey(c.id)).concat(c).sort((p,q)=>p.id-q.id);if(saveR())say('Erholungs-Check gespeichert.');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
+    recView()}}
+function recChart(l){const D=864e5,t1=new Date(dayKey(Date.now())).getTime()+D,t0=Math.min(new Date(dayKey(l[0].id)).getTime(),t1-14*D),W=Math.max(300,$('rlist').clientWidth-34),H=150,mx=Math.max(...l.map(x=>x.rm))*1.1,X=t=>34+(W-44)*(t-t0)/(t1-t0),Y=v=>H-22-(H-34)*v/mx;
+  const av=l.map(x=>{const w=l.filter(y=>y.id<=x.id&&x.id-y.id<7*D);return w.length>=3?[X(x.id),Y(Math.exp(mean(w.map(y=>Math.log(y.rm)))))]:null}).filter(Boolean),dm=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf der HRV, Werte stehen in der Tabelle darunter"><line x1="34" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><text x="28" y="${Y(mx/1.1)+4}" text-anchor="end">${de(mx/1.1)}</text><text x="28" y="${Y(0)+4}" text-anchor="end">0</text><text x="34" y="${H-4}">${dm(t0)}</text><text x="${W-10}" y="${H-4}" text-anchor="end">heute</text>${l.map(x=>`<circle cx="${X(x.id)}" cy="${Y(x.rm)}" r="4" fill="var(--neu)"><title>${day(x.id)}: ${de(x.rm)} ms</title></circle>`).join('')}${av.length>1?`<polyline points="${av.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`:''}</svg><p class="dim">Punkte: einzelne Tage. Gelbe Linie: Schnitt über 7 Tage.</p>`}
+function recView(){const b=$('rbox');
+  if(R){$('rlist').innerHTML='';b.innerHTML='<div class="card"><div class="cue" id="rT">Ruhig liegen</div><p id="rI" role="status">Bleib still liegen, atme normal und sprich nicht. Am Ende hörst du drei Töne.</p><button id="rX">Abbrechen</button></div>';$('rX').onclick=recStop;recTick();return}
+  const e=recEval(recs),c=e.today;
+  const txt=!recs.length?'':!e.ready?`Die App lernt noch, was bei dir normal ist. Bisher ${e.n} ${e.n===1?'Messung':'Messungen'}. Nötig sind mindestens 10, verteilt über 2 Wochen.`:e.week==null?'In den letzten 7 Tagen gibt es weniger als 3 Messungen. Das reicht für keinen Vergleich.':e.low?'Dein 7-Tage-Schnitt liegt etwas unter deinem üblichen Bereich.':e.week>e.hi?'Dein 7-Tage-Schnitt liegt etwas über deinem üblichen Bereich.':'Dein 7-Tage-Schnitt liegt in deinem üblichen Bereich.';
+  b.innerHTML=(recs.length?`<div class="grid">${[['Ruhepuls heute',c?de(c.hr):'–'],['Ruhepuls, 7 Tage',de(e.hr)],['HRV heute',c?de(c.rm)+' ms':'–'],['HRV, 7 Tage',e.week==null?'–':de(e.week)+' ms']].map(q=>`<div class="tile"><span>${q[0]}</span><b>${q[1]}</b></div>`).join('')}</div><div class="card"><p style="margin:0">${txt}${e.ready?` <span class="dim">Üblich sind bei dir ${de(e.lo)} bis ${de(e.hi)} ms.</span>`:''}</p>${c&&(e.low||e.feel)?`<small class="dim" id="rHint">${HINT}</small>`:''}</div>`:'')+
+   `<div class="card"><h3>${c?'Heute schon gemessen':'Messen'}</h3><p>Morgens nach dem Aufwachen, vor dem Kaffee: Leg den angefeuchteten Gurt an, leg dich hin und bleib 5 Minuten still. Die ersten 2 Minuten kommst du zur Ruhe, dann wird 3 Minuten gemessen.</p><div class="row"><button id="cHr2"${hrPaint[1]?' disabled':''}>${esc(hrPaint[0])}</button><button class="main" id="rGo">${c?'Neu messen (ersetzt heute)':'Check starten'}</button></div><p class="dim">Freiwillig, am besten 5-mal pro Woche. Miss an ganz normalen Tagen, du musst nicht besonders ausgeruht sein. Trenn den Gurt vorher von der Uhr und lass die App offen.</p></div>`;
+  $('cHr2').onclick=()=>connect('hr');$('rGo').onclick=recStart;
+  $('rlist').innerHTML=(recs.length?`<div class="card"><h3>HRV im Verlauf</h3>${recChart(recs.filter(x=>Date.now()-x.id<90*864e5).length?recs.filter(x=>Date.now()-x.id<90*864e5):recs)}<details><summary>Alle Werte</summary><div class="scroll"><table><thead><tr><th>Tag</th><th>Ruhepuls</th><th>HRV</th><th>Schlaf, Müdigkeit, Stress</th><th></th></tr></thead><tbody>${[...recs].reverse().map(x=>`<tr><td>${day(x.id)}</td><td>${de(x.hr)}</td><td>${de(x.rm)} ms</td><td>${x.q.map((v,i)=>RQ[i][1][v-1]).join(', ')}</td><td><button data-rd="${x.id}">Löschen</button></td></tr>`).join('')}</tbody></table></div></details></div>`:'')+
+   `<div class="card"><h3>Was der Check kann und was nicht</h3><p>Die HRV misst, wie stark die Abstände zwischen deinen Herzschlägen schwanken (Messwert RMSSD). Sie ist ein Zusatzhinweis zur Erholung, kein Stressmesser und keine medizinische Untersuchung. Deinen Plan ändert sie nicht. Fortschritt erkennst du besser am Puls bei gleicher Wattzahl.</p><details><summary>Studien dazu (alle im Volltext gelesen)</summary><ul>${[
+    ['PMC12300306','Hannon 2025','41 Personen: Höhere Werte am Morgen hingen etwas mit besserem Schlaf und weniger Müdigkeit zusammen. Von Tag zu Tag schwankten sie im Schnitt um 37 %.'],
+    ['PMC12944331','Ungaro 2026','39 Personen, 3 Monate, Armband nachts: An gestressten Tagen war die HRV nicht anders. Bezahlt von PepsiCo.'],
+    ['PMC9389384','Mattingly 2022','657 Berufstätige mit Uhr: Die HRV erklärte höchstens etwa 2 % des empfundenen Stresses.'],
+    ['PMC8507742','Übersicht 2021','8 Studien, 199 Personen: Training nach HRV brachte bei der VO2max keinen gesicherten Vorteil.'],
+    ['PMC8705715','DeBlauw 2021','55 Freizeitsportler: gleiche Fitness wie mit festem Plan, aber etwa 13 harte Tage weniger. Verglichen wurde wie hier der 7-Tage-Schnitt.'],
+    ['PMC11250637','Übersicht 2024','16 Studien, 623 Gesunde: Training erhöhte die HRV, klar gezeigt erst ab etwa 12 Wochen.'],
+    ['PMC6175275','Krejčí 2018','Studenten brauchten im Liegen mindestens 90 Sekunden Ruhe vor der Messung.'],
+    ['PMC9459793','Schaffarczyk 2022','25 Personen: Der Polar H10 maß in Ruhe fast so genau wie ein EKG. Für den H9 liegt mir keine eigene Prüfung vor.']].map(q=>`<li>${q[2]} (<a href="https://pmc.ncbi.nlm.nih.gov/articles/${q[0]}/" target="_blank" rel="noopener">${q[1]}</a>)</li>`).join('')}</ul><p class="dim">Mindestens 10 Messungen, die Auswahl der Fragen und die Grenze für den Hinweis sind daraus abgeleitete Faustregeln.</p></details></div>`;
+  $('rlist').querySelectorAll('[data-rd]').forEach(q=>q.onclick=()=>{if(!q.dataset.sure){q.dataset.sure=1;q.textContent='Wirklich löschen?';return}recs=recs.filter(x=>x.id!==+q.dataset.rd);saveR();recView()})}
+
 /* ---------- Nachtragen ---------- */
 document.addEventListener('click',e=>{if(e.target.closest('[data-man]'))openMan()});
 async function openMan(){if(cur){say('Beende zuerst das laufende Training.');return}say('');$('mf').reset();const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('mAt').value=d.toISOString().slice(0,16);
@@ -862,12 +929,12 @@ function tcx(s){const a=stats(s),iso=u=>new Date(s.id+u*1000).toISOString();
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:x="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${iso(0)}</Id><Lap StartTime="${iso(0)}"><TotalTimeSeconds>${s.t.toFixed(1)}</TotalTimeSeconds><DistanceMeters>${(s.km*1000).toFixed(1)}</DistanceMeters><Calories>${Math.min(65535,Math.round(s.kj))}</Calories>${a.hr?`<AverageHeartRateBpm><Value>${Math.round(a.hr)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${a.hrMax}</Value></MaximumHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
 ${s.p.map(p=>`<Trackpoint><Time>${iso(p[1])}</Time><DistanceMeters>${(p[7]*1000).toFixed(1)}</DistanceMeters>${p[2]?`<HeartRateBpm><Value>${p[2]}</Value></HeartRateBpm>`:''}${p[3]!=null?`<Cadence>${Math.min(254,Math.round(p[3]))}</Cadence>`:''}${p[4]>=0&&p[4]!=null?`<Extensions><x:TPX><x:Watts>${p[4]}</x:Watts></x:TPX></Extensions>`:''}</Trackpoint>`).join('\n')}
 </Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
-$('exp').onclick=async()=>save(`training-sicherung-${new Date().toLocaleDateString('sv')}.json`,JSON.stringify({coach:C,maxHr,s:(await all()).filter(s=>!s.open)}),'application/json');
+$('exp').onclick=async()=>save(`training-sicherung-${new Date().toLocaleDateString('sv')}.json`,JSON.stringify({coach:C,maxHr,hrv:recs,s:(await all()).filter(s=>!s.open)}),'application/json');
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const n=v=>{v=+v;if(!isFinite(v))throw Error('ungültige Werte');return v};
     const raw=JSON.parse(await f.text()),l=(Array.isArray(raw)?raw:raw.s).map(s=>({id:n(s.id),t:n(s.t),km:n(s.km),kj:n(s.kj),max:n(s.max),demo:!!s.demo,open:false,...(s.test?{test:{res:n(s.test.res),rpm:n(s.test.rpm)}}:{}),...(s.cal?{cal:{top:n(s.cal.top)}}:{}),...(s.ramp?{ramp:{kg:n(s.ramp.kg),age:n(s.ramp.age),sex:s.ramp.sex==='w'?'w':'m',w0:n(s.ramp.w0),...(Array.isArray(s.ramp.st)&&s.ramp.warm?(q=>({warm:q(s.ramp.warm),st:s.ramp.st.map(q)}))(c=>({res:n(c.res),b:n(c.b),w:n(c.w)})):{}),end:s.ramp.end==null?n(s.t):n(s.ramp.end)}}:{}),...(s.man?{man:{bike:String(s.man.bike||'Unbekannt').slice(0,40),...Object.fromEntries(['hr','hrMax','w','rpm','res'].map(k=>[k,s.man[k]==null?null:n(s.man[k])]))}}:{}),...(s.rpe!=null?{rpe:n(s.rpe),note:String(s.note||'')}:{}),
-      ...(s.plan&&Object.hasOwn(TY,s.plan.type)&&TY[s.plan.type].steps[s.plan.lv]?{plan:{type:s.plan.type,lv:n(s.plan.lv),step:n(s.plan.step),top:n(s.plan.top),med:!!s.plan.med,ph:s.plan.ph.filter(x=>Object.hasOwn(PH,x.k)).map(x=>({k:x.k,sec:n(x.sec),res:n(x.res),rpm:n(x.rpm)}))}}:{}),p:s.p.map(p=>Array.from({length:8},(_,i)=>p[i]==null?null:n(p[i])))}));
-    await store('readwrite',o=>{l.forEach(s=>o.put(s))});const c=raw.coach,own=!!C;
+      ...(s.plan&&Object.hasOwn(TY,s.plan.type)&&TY[s.plan.type].steps[s.plan.lv]?{plan:{type:s.plan.type,lv:n(s.plan.lv),step:n(s.plan.step),top:n(s.plan.top),med:!!s.plan.med,ph:s.plan.ph.filter(x=>Object.hasOwn(PH,x.k)).map(x=>({k:x.k,sec:n(x.sec),res:n(x.res),rpm:n(x.rpm)}))}}:{}),p:s.p.map(p=>Array.from({length:8},(_,i)=>p[i]==null?null:n(p[i])))})),hv=(Array.isArray(raw.hrv)?raw.hrv:[]).map(x=>({id:n(x.id),rm:n(x.rm),hr:n(x.hr),q:[0,1,2].map(i=>Math.max(1,Math.min(3,n(x.q[i]))))})).filter(x=>x.rm>0);
+    await store('readwrite',o=>{l.forEach(s=>o.put(s))});const have=new Set(recs.map(x=>dayKey(x.id)));recs=recs.concat(hv.filter(x=>!have.has(dayKey(x.id))&&have.add(dayKey(x.id)))).sort((a,b)=>a.id-b.id);saveR();const c=raw.coach,own=!!C;
     if(c&&!own){C={age:n(c.age),top:n(c.top),E:n(c.E),T:n(c.T),H:n(c.H),health:['ok','easy','all'].includes(c.health)?c.health:'stop',med:!!c.med,voice:!!c.voice,...(c.kg?{kg:n(c.kg)}:{}),...(c.sex?{sex:c.sex==='w'?'w':'m'}:{}),lv:Object.fromEntries(Object.keys(TY).map(k=>[k,Math.max(0,Math.min(TY[k].steps.length-1,Math.floor(n(c.lv[k]))))]))};saveC();maxHr=n(raw.maxHr);$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(x){}}
     fillC();nextCard();say(`${l.length} Trainings geladen.${c&&own?' Dein Profil auf diesem Gerät ist unverändert.':''}`)}
   catch(x){say('Die Sicherung konnte nicht gelesen werden: '+x.message)}e.target.value=''};
