@@ -523,11 +523,14 @@ function adapt(s,rpe,c){const p=s.plan,k=p.type,F={easy:'E',tempo:'T',hard:'H'}[
   c.T=lim(c,Math.max(c.T,c.E+st));c.H=lim(c,Math.max(c.H,c.T));return msg}
 
 let tired=false;
+let TAB=null;
+function fitTH(c){if(!TAB||TAB.n<4||!c)return false;const e=watt(TAB,c.E,80);if(!e)return false;
+  const max=q=>{let m=lim(c,c.E+1);for(let x=c.E+1;x<=c.top;x++){const y=watt(TAB,x,85);if(y&&y.w<=e.w*q)m=Math.max(m,x)}return m},T=Math.min(c.T,max(1.6)),H=Math.max(T,Math.min(c.H,max(2.2))),d=T!==c.T||H!==c.H;c.T=T;c.H=H;return d}
 async function nextCard(){
   loadBest().then(()=>{if(!cur)draw()}).catch(()=>{});
   const box=$('next');if(cur){box.hidden=true;return}box.hidden=false;
   if(!C&&!demoOn){box.innerHTML='<h3>Dein Trainer wartet</h3><p>Leg einmal dein Profil an. Danach schlägt er dir jede Einheit vor und führt dich hindurch.</p><button class="main" id="toP">Profil anlegen</button>';$('toP').onclick=()=>show('coach');return}
-  const c=C||{top:12,E:4,T:6,H:8,lv:{easy:0,tempo:0,hard:0},health:'ok'},l=(await all()).filter(s=>!s.open&&!s.demo);if(cur)return;
+  const c=C||{top:12,E:4,T:6,H:8,lv:{easy:0,tempo:0,hard:0},health:'ok'},l=(await all()).filter(s=>!s.open&&!s.demo);TAB=learn(l);if(C&&TAB.n>=4&&!localStorage.fitTH){if(fitTH(C))saveC();localStorage.fitTH='1'}if(cur)return;
   const a=advise(l,c,tired);
   if(!a){box.innerHTML='<h3>Bitte erst ärztlich abklären</h3><p>Mit deinen Angaben plant der Trainer noch kein Training. Lass dir sagen, welche Belastung für dich in Ordnung ist, und trag es dann im Profil ein.</p>';return}
   const min=l.filter(s=>Date.now()-s.id<7*DAY).reduce((n,s)=>n+s.t,0)/60;
@@ -562,7 +565,7 @@ function watt(T,res,b){const w=T.cell.get(res+'|'+b);if(w!=null)return {w,known:
 function rampSteps(T,top,w0){const all=[];for(let res=1;res<=top;res++)for(const b of WB){const e=watt(T,res,b);if(e)all.push({res,b,w:e.w})}
   const pick=(l,g)=>l.reduce((m,c)=>{const v=Math.abs(c.w-g)+(c.b>70?20:(c.b-60)*.3);return !m||v<m.v?{...c,v}:m},null),clean=c=>c&&{res:c.res,b:c.b,w:c.w};
   const warm=clean(pick(all.filter(c=>c.b===60),w0)),st=[];let o=warm;
-  for(let n=1;n<=40;n++){const c=clean(pick(all.filter(c=>c.res>=o.res&&c.w>=o.w+5),w0+R_STEP*n));if(!c)break;st.push(c);o=c}
+  for(let n=1;n<=40;n++){const g=w0+R_STEP*n,c=clean(pick(all.filter(c=>c.res>=o.res&&c.w>=o.w+5),g));if(!c)break;if(n>1&&Math.abs(o.w-g)<Math.abs(c.w-g)){st.push(o);continue}st.push(c);o=c}
   return {warm,st}}
 const demoTable=top=>table(Array.from({length:top},(_,i)=>WB.map(b=>({res:i+1,b,w:Math.round(228/top*(i+1)*(b/60)**1.7)}))).flat());
 const CAL_TXT='<div class="row"><button class="main" id="calGo">Bike einmessen</button></div><p class="dim">Stimme und Töne führen dich durch alle Stufen und Trittzahlen, du musst nicht auf den Bildschirm schauen. Komplett dauert es etwa 15 bis 20 Minuten. Du kannst jederzeit aufhören und speichern, beim nächsten Mal geht es mit den offenen Feldern weiter. Wird dein Puls hoch, legt die App eine Pause ein. Ohne Pulsgurt lässt sie sehr schwere Felder aus.</p>';
@@ -724,7 +727,7 @@ $('pTake').onclick=()=>{const v=get('res');if(v==null)say('Das Bike sendet gerad
 $('profil').onsubmit=e=>{e.preventDefault();const o=C||{lv:{easy:0,tempo:0,hard:0}},age=+$('pAge').value,top=+$('pTop').value,E=+$('pE').value;
   if(E>=top){say('Der lockere Widerstand muss kleiner sein als der höchste.');return}
   const n={...o,age,top,E,health:$('pHealth').value,med:$('pMed').checked,voice:$('pVoice').checked},st=stepOf(n);
-  if(!C||o.E!==E||o.top!==top){n.T=lim(n,E+2*st);n.H=lim(n,E+4*st)}
+  if(!C||o.E!==E||o.top!==top){n.T=lim(n,E+2*st);n.H=lim(n,E+4*st);fitTH(n)}
   if(!C||o.age!==age){maxHr=Math.round(208-.7*age);$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(x){}}
   C=n;saveC();fillC();nextCard();show('live');say(`Profil gespeichert. Dein Maximalpuls ist auf ${maxHr} eingestellt. Kennst du deinen gemessenen Wert, trag ihn unter „Einstellungen“ ein.`)};
 const RP=[[3,'Leicht'],[5,'Mittel'],[7,'Anstrengend'],[9,'Kaum geschafft']];
