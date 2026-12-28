@@ -109,6 +109,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
  <div id="levels"></div><div id="wtab"></div>
  <form class="card" id="profil"><h3>Profil</h3>
   <div class="f"><label for="pAge">Alter</label><input id="pAge" type="number" min="18" max="90" required></div>
+  <div class="f"><label for="pKg">Gewicht (kg)</label><input id="pKg" type="number" inputmode="decimal" min="35" max="250" step="0.1"><div class="dim">Für den Kalorienverbrauch. Aktualisiere es, wenn es sich ändert. Alte Trainings behalten ihr damaliges Gewicht.</div></div>
+  <div class="f"><label for="pSex">Formel für</label><select id="pSex"><option value="">Bitte wählen</option><option value="m">Männer</option><option value="w">Frauen</option></select></div>
   <div class="f"><label for="pTop">Höchste Widerstandszahl deines Bikes</label><input id="pTop" type="number" min="4" max="200" required> <div class="dim">Dreh den Widerstand einmal ganz hoch und lies den Wert unter „Training“ ab.</div></div>
   <div class="f"><label for="pE">Widerstand, bei dem du locker fährst</label><input id="pE" type="number" min="1" max="200" required> <button type="button" id="pTake">Aktuellen Wert übernehmen</button><div class="dim">Tritt etwa 80 Umdrehungen und sprich dabei. Ganze Sätze müssen gut gehen. Den Rest passt der Trainer selbst an.</div></div>
   <div class="f"><label for="pHealth">Hast du eine Herz-, Kreislauf-, Stoffwechsel- oder Nierenerkrankung, oder bei Belastung oder in Ruhe Brustschmerzen, Schwindel, Ohnmacht, Herzstolpern oder ungewöhnliche Atemnot?</label>
@@ -133,7 +135,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
   <li><b>Rampentest, Nachprüfung:</b> Bei 1.255 Erwachsenen, im Schnitt 62 Jahre alt, lagen beide Formeln im Mittel weniger als 1 % daneben. Einzelne Personen streuten aber um etwa 13 % (<a href="https://pubmed.ncbi.nlm.nih.gov/40392098/" target="_blank" rel="noopener">Boulay 2025</a>) <span class="dim">Nur Zusammenfassung gelesen.</span></li>
   <li><b>Rampentest, Grenzen:</b> Bei trainierten Radfahrern lag diese Formel im Schnitt 10 ml/kg/min zu hoch. Für Untrainierte ist sie gedacht, eine Schätzung bleibt sie trotzdem. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9939680" target="_blank" rel="noopener">Jurov 2023</a>) <span class="dim">Volltext gelesen.</span></li>
   <li><b>Rampentest, Ablauf:</b> Empfohlen sind 8 bis 12 Minuten bis zur Erschöpfung. Zwei Tests derselben Person streuen um etwa 2,6 ml/kg/min. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5221270" target="_blank" rel="noopener">Übersicht 2017</a>) <span class="dim">Volltext gelesen.</span></li>
-  <li><b>Rampentest, Risiko:</b> Bei 50.142 überwachten Belastungstests gab es 3 schwere Zwischenfälle, 2 davon beim Erholen. Deshalb das lange Ausfahren. Zu Hause ohne Aufsicht gilt diese Zahl nicht genauso. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7900140" target="_blank" rel="noopener">Dun 2021</a>) <span class="dim">Volltext gelesen.</span></li></ul>
+  <li><b>Rampentest, Risiko:</b> Bei 50.142 überwachten Belastungstests gab es 3 schwere Zwischenfälle, 2 davon beim Erholen. Deshalb das lange Ausfahren. Zu Hause ohne Aufsicht gilt diese Zahl nicht genauso. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7900140" target="_blank" rel="noopener">Dun 2021</a>) <span class="dim">Volltext gelesen.</span></li>
+  <li><b>Kalorien, Radformel:</b> Die Formel des US-Verbands ACSM rechnet aus Watt und Gewicht. Bei 19 untrainierten Frauen lag sie unter vier Formeln am nächsten an der Messung, im Schnitt 13 % daneben. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13811026" target="_blank" rel="noopener">Li 2026</a>) <span class="dim">Volltext gelesen.</span></li>
+  <li><b>Kalorien, Gegenprobe:</b> Bei 371 untrainierten Männern, im Schnitt 35 Jahre alt, trifft sie den gemessenen Verbrauch bei 50 Watt bis auf etwa 4 %. Einzelne Menschen streuten um etwa 11 %. Nach 20 Wochen Training brauchten sie 4 bis 5 % weniger Energie für dieselbe Leistung. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12571541" target="_blank" rel="noopener">Tremblay 2025</a>) <span class="dim">Volltext gelesen.</span></li>
+  <li><b>Kalorien bis 120 Watt:</b> 12 Männer ohne Radtraining, im Schnitt 77 kg: Bei 100 Watt weicht die Formel ebenfalls nur etwa 4 % ab. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12314055" target="_blank" rel="noopener">Zoladz 2025</a>) <span class="dim">Volltext gelesen.</span></li>
+  <li><b>Kalorien über den Puls:</b> Formel aus Puls, Gewicht, Alter und Geschlecht, entwickelt an 115 regelmäßig Trainierenden. (<a href="https://pubmed.ncbi.nlm.nih.gov/15966347/" target="_blank" rel="noopener">Keytel 2005</a>) <span class="dim">Nur Zusammenfassung gelesen.</span> In einem kleinen Test lag sie durchgehend zu hoch, deshalb dient sie nur zum Vergleich. (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12158062" target="_blank" rel="noopener">Studie 2025</a>) <span class="dim">Volltext gelesen.</span></li></ul>
   <p class="dim">Die genauen Stufen, Pulsgrenzen beim Nachregeln, Pausentage, Widerstandsschritte und Bedingungen für den Rampentest sind daraus abgeleitete Faustregeln. Sie wurden so nicht in einer Studie geprüft.</p></div>
 </section>
 
@@ -153,7 +159,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d0d;padding:12px;
   <div><label for="mRes">Widerstand</label><input id="mRes" type="number" inputmode="decimal" min="0" max="200" step="any"></div>
   <div><label for="mRpm">Umdrehungen im Schnitt</label><input id="mRpm" type="number" inputmode="decimal" min="1" max="200" step="any"></div>
   <div><label for="mKm">Distanz (km)</label><input id="mKm" type="number" inputmode="decimal" min="0" max="300" step="any"></div>
-  <div><label for="mK">Energie (kcal)</label><input id="mK" type="number" inputmode="decimal" min="0" max="9000"></div></div>
+  <div><label for="mK">kcal laut Gerät (sonst geschätzt)</label><input id="mK" type="number" inputmode="decimal" min="0" max="9000"></div></div>
   <p class="dim">Gib demselben Rad immer denselben Namen. Watt und Widerstand weichen von Rad zu Rad ab, deshalb vergleicht die App nur Fahrten auf demselben Rad.</p>
   <div class="row"><button class="main">Speichern</button><button type="button" id="mNo">Abbrechen</button></div></form></section>
 
@@ -322,7 +328,7 @@ function guide(){const g=$('guide');g.hidden=!(cur&&(cur.test||cur.plan||cur.ram
   g.innerHTML=`<h3>${phase}</h3><b>${hint}</b> <span class="dim">${t>=1200?recLive():`Ziel: Widerstand ${res}, ${rpm} U/min`}${t<1200&&b==null?'. Das Bike sendet keinen Widerstand, achte selbst darauf.':''}</span>`}
 $('go').onclick=()=>{recStop();
   if(!cur){$('tset').hidden=$('rset').hidden=true;if(['hr','rpm','w'].every(k=>get(k)==null)){say('Es kommen noch keine Messwerte an. Verbinde Bike oder Pulsgurt oder starte die Demo.');return}
-    cur={id:Date.now(),t:0,km:0,kj:0,p:[],max:maxHr,demo:demoOn,open:true};if(!demoOn)say('');
+    cur={id:Date.now(),t:0,km:0,kj:0,p:[],max:maxHr,demo:demoOn,open:true,...(C&&C.kg?{kg:C.kg}:{})};if(!demoOn)say('');
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
   $('next').hidden=true;run=!run;last=Date.now();if(!run)hush();if(run)wake();else if(lock){lock.release();lock=null}
   draw();
@@ -350,12 +356,33 @@ setInterval(tick,1000);
 const ZN=['Sehr leicht','Leicht','Mittel','Hart','Maximum'],ZC=['#184f95','#256abf','#3987e5','#6da7ec','#b7d3f6'];
 const zone=(h,m)=>h==null||h<m*.5?-1:Math.min(4,Math.floor((h/m-.5)*10+1e-9));
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+/* Energieverbrauch, gesamter Verbrauch des Körpers während des Trainings.
+   Aus Watt: ACSM-Radformel, O2 (ml/min) = 10,8 × Watt + 7 × kg. Ruhe: 3,5 × kg. 1 Liter O2 = 4,92 kcal (RER 0,90).
+   Gegenprobe mit Messwerten: PMC12571541 (50 W, 371 Männer) +4 %, PMC6777286 (131 W) +3 %, PMC12314055 (100 W) −4 %, PMC5430120 (50 W) rund +10 %.
+   Aus Puls: Keytel 2005 ohne VO2max (kJ/min), Koeffizienten aus PMC12158062, überschätzt dort durchgehend. */
+const KL=4.92/1000,kgOf=s=>(s.ramp&&s.ramp.kg)||s.kg||(C&&(C.kg0||C.kg))||0;
+const keep=(c,kg)=>{if(!c.kg0)c.kg0=c.kg||kg;c.kg=kg};
+const kcW=(w,rpm,kg)=>(w>0?10.8*w+7*kg:(rpm>0?7:3.5)*kg)*KL;
+const kcH=(hr,kg,age,m)=>Math.max(3.5*kg*KL,(m?-55.0969+.6309*hr+.1988*kg+.2017*age:-20.4022+.4472*hr-.1263*kg+.074*age)/4.184);
+function kcalOf(s){const own=kgOf(s),kg=own||75,m=s.man,c=C||{},sex=(s.ramp&&s.ramp.sex)||c.sex,age=(s.ramp&&s.ramp.age)||c.age,rest=3.5*kg*KL*s.t/60;let v=null,h=null,src='w';
+  const hOk=own&&sex&&age&&!c.med,H=x=>kcH(x,kg,age,sex!=='w');
+  if(m){if(m.w>0)v=kcW(m.w,1,kg)*s.t/60;if(hOk&&m.hr>=90)h=H(m.hr)*s.t/60;if(s.kj>0){v=s.kj;src='man'}}
+  else{let a=0,b=0,hw=false,ht=0,w=null,hr=null;s.p.forEach((p,i)=>{const dt=(p[0]-(i?s.p[i-1][0]:0))/60;if(p[4]!=null){w=p[4];hw=true}if(p[2]!=null){hr=p[2];ht+=dt}a+=kcW(w,p[3],kg)*dt;if(hr!=null&&hOk)b+=(hr>=90?H(hr):3.5*kg*KL)*dt});
+    if(hw)v=a;if(hOk&&ht>=s.t/60*.8&&ht>0)h=b}
+  if(v==null&&h!=null){v=h;src='h'}
+  const e=src==='h'?.3:.15;return{v,h:src==='h'?null:h,src,rest,kg,own:!!own,lo:v==null||src==='man'?null:v*(1-e),hi:v==null||src==='man'?null:v*(1+e)}}
+const kcSum=l=>l.reduce((n,s)=>n+(kcalOf(s).v||0),0),r5=x=>de(Math.round(x/5)*5);
+function kcalCard(s){const k=kcalOf(s);if(k.v==null||k.v<5)return '';
+  return `<div class="card" id="kcal"><h3>Energieverbrauch${s.demo?' (Demo, erfundene Werte)':''}</h3><p><b>${k.src==='man'?`${de(k.v)} kcal, von dir eingetragen`:`Etwa ${r5(k.lo)} bis ${r5(k.hi)} kcal`}</b></p>
+  <p>Davon hätte dein Körper rund ${r5(k.rest)} kcal auch ohne Training verbraucht.</p>
+  ${k.h!=null?`<p>Zum Vergleich über den Puls geschätzt: ${r5(k.h)} kcal. ${k.src==='man'?'':k.h>k.v*1.25?'Bei Einsteigern liegt dieser Wert oft zu hoch, denn ihr Puls ist bei gleicher Leistung höher als bei den regelmäßig Trainierten, von denen die Formel stammt. Möglich ist auch, dass das Bike zu wenig Watt anzeigt.':k.h<k.v*.85?'Dass dieser Wert niedriger liegt, kann ein Hinweis sein, dass das Bike zu viel Watt anzeigt.':'Beide Schätzungen passen gut zusammen.'}</p>`:''}
+  <p class="dim">${k.src==='man'?'Deine Angabe wurde übernommen.':k.src==='h'?'Nur aus dem Puls geschätzt, weil keine Watt vorliegen. Das ist ungenauer.':'Aus Watt und Gewicht berechnet. Die Spanne gilt, wenn die Watt stimmen. Dein Bike rechnet sie nur aus, der Fehler kann also größer sein.'} ${k.own?`Gerechnet mit ${de(k.kg,k.kg%1?1:0)} kg.`:'Gerechnet mit 75 kg, weil dein Gewicht fehlt. Trag es unter „Trainer“ im Profil ein.'} Nimm den Wert als Richtwert, nicht als Freibrief zum Essen.</p></div>`}
 // Von Hand nachgetragen: nur Durchschnittswerte, kein Verlauf
-function stats(s){if(s.man){const m=s.man;return {hr:m.hr,hrMax:m.hrMax,w:m.w,wMax:null,rpm:m.rpm,res:m.res,kcal:s.kj||null,z:[0,0,0,0,0],eff:m.w&&m.hr?m.w/m.hr:null}}
+function stats(s){if(s.man){const m=s.man;return {hr:m.hr,hrMax:m.hrMax,w:m.w,wMax:null,rpm:m.rpm,res:m.res,kcal:kcalOf(s).v,z:[0,0,0,0,0],eff:m.w&&m.hr?m.w/m.hr:null}}
   const col=i=>s.p.map(p=>p[i]).filter(v=>v!=null),hr=col(2),w=col(4),z=[0,0,0,0,0];
   s.p.forEach((p,i)=>{const n=zone(p[2],s.max);if(n>=0)z[n]+=p[0]-(i?s.p[i-1][0]:0)});
   const both=s.p.filter(p=>p[2]!=null&&p[4]>0),max=a=>a.length?a.reduce((x,y)=>Math.max(x,y)):null;
-  return {hr:mean(hr),hrMax:max(hr),w:mean(w),wMax:max(w),rpm:mean(col(3).filter(v=>v>0)),res:mean(col(5)),kcal:w.length?s.kj:null,z,
+  return {hr:mean(hr),hrMax:max(hr),w:mean(w),wMax:max(w),rpm:mean(col(3).filter(v=>v>0)),res:mean(col(5)),kcal:kcalOf(s).v,z,
     eff:both.length>=60?mean(both.map(p=>p[4]))/mean(both.map(p=>p[2])):null}}
 const zones=(z,m,n=-1)=>{const t=Math.max(1,...z);return z.map((v,i)=>`<div class="${i===n?'now':''}"><span>${ZN[i]} <span class="dim">${i<4?`${Math.ceil(m*(.5+i/10))}–${Math.ceil(m*(.6+i/10))-1}`:'ab '+Math.ceil(m*.9)}</span></span><i style="width:${v/t*100}%;background:${ZC[i]}"></i><span>${clock(v)}</span></div>`).join('')};
 
@@ -719,7 +746,7 @@ function openRamp(l,c){const x=rampReady(l,c),due=rampDue(l,Date.now()),box=$('r
     if(!$('rOk').checked){say('Bitte bestätige zuerst, dass du gesund bist und jemand in der Nähe ist.');return}
     if(get('hr')==null||get('rpm')==null){say('Verbinde zuerst Bike und Pulsgurt. Zum Ausprobieren starte die Demo.');return}
     if(get('w')==null){say('Dein Bike sendet keine Watt. Ohne Watt lässt sich die VO2max mit diesem Test nicht berechnen.');return}
-    if(C&&!demoOn){C.kg=kg;C.sex=sex;saveC()}
+    if(C&&!demoOn){keep(C,kg);C.sex=sex;saveC()}
     K={};$('go').onclick();if(cur){const w0=sex==='w'?35:50;cur.ramp={kg,sex,age:c.age||40,w0,...(T.n>=3?rampSteps(T,c.top,w0):{})};draw()}}}
 function endRamp(t){if(!cur||!cur.ramp||cur.ramp.end!=null||cur.t<R_WARM)return;cur.ramp.end=t;talk('Stark! Test beendet. Widerstand ganz runter und locker weitertreten.',true);draw()}
 // Vorgabe für den aktuellen Abschnitt, null ohne Watt-Tabelle
@@ -766,12 +793,12 @@ function wireRamp(s){const b=$('rHr');if(b)b.onclick=()=>{maxHr=+b.dataset.v;$('
 function rampProgress(real){const v=real.filter(s=>s.ramp).map(s=>({s,r:rampRes(s)})).filter(x=>x.r.ok).reverse(),c=C;if(!c||c.health==='stop'||c.health==='easy')return '';
   const x=rampReady(real,c),n=v.length,due=rampDue(real,Date.now());
   return `<div class="card"><h3>Rampentest (VO2max)</h3>${n?`<p>${n>1?rampDiff(v[n-1].r.v-v[0].r.v,'deinem ersten Test'):'Dein Ausgangswert steht. Sinnvoll ist eine Wiederholung nach etwa 8 Wochen.'}</p><p class="dim">Hauptwert (Storer 1990), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.v]),'')}<p class="dim">Zum Vergleich (FRIEND 2018), VO2max in ml/kg/min</p>${bars(v.slice(-10).map(y=>[day(y.s.id),y.r.f]),'')}<p class="dim">Ob du besser wirst, beurteilt die App am Hauptwert. Vergleiche nie den einen Wert mit dem anderen. Beide sind nur grob, denn die Watt sind berechnet und nicht gemessen.</p>`:''}${x.ready?(due?'<p>Du bist bereit für einen Test. Der Trainer schlägt ihn unter „Training“ vor.</p>':''):`<p>${n?'Vor dem nächsten Test fehlt noch etwas:':'Noch nicht sinnvoll. Der Trainer schlägt den Test vor, sobald deine Trainings genug Grundfitness zeigen:'}</p>${critList(x)}`}</div>`}
-function fillC(){const c=C||{};$('pAge').value=c.age||'';$('pTop').value=c.top||12;$('pE').value=c.E||'';$('pHealth').value=c.health||'';$('pMed').checked=!!c.med;$('pVoice').checked=C?!!c.voice:true;
+function fillC(){const c=C||{};$('pAge').value=c.age||'';$('pKg').value=c.kg||'';$('pSex').value=c.sex||'';$('pTop').value=c.top||12;$('pE').value=c.E||'';$('pHealth').value=c.health||'';$('pMed').checked=!!c.med;$('pVoice').checked=C?!!c.voice:true;
   $('levels').innerHTML=C?`<div class="card"><h3>Deine Stufen</h3><div class="scroll"><table><thead><tr><th>Einheit</th><th>Stufe</th><th>Inhalt</th><th>Widerstand</th></tr></thead><tbody>${[['easy','E'],['tempo','T'],['hard','H']].map(([k,f])=>`<tr><td>${TY[k].n}</td><td>${C.lv[k]+1} von ${TY[k].steps.length}</td><td>${stepName(k,C.lv[k])}</td><td>${de(C[f])}</td></tr>`).join('')}</tbody></table></div></div>`:''}
 $('pTake').onclick=()=>{const v=get('res');if(v==null)say('Das Bike sendet gerade keinen Widerstand. Trag die Zahl von Hand ein.');else $('pE').value=v};
 $('profil').onsubmit=e=>{e.preventDefault();const o=C||{lv:{easy:0,tempo:0,hard:0}},age=+$('pAge').value,top=+$('pTop').value,E=+$('pE').value;
   if(E>=top){say('Der lockere Widerstand muss kleiner sein als der höchste.');return}
-  const n={...o,age,top,E,health:$('pHealth').value,med:$('pMed').checked,voice:$('pVoice').checked},st=stepOf(n);
+  const n={...o,age,top,E,health:$('pHealth').value,med:$('pMed').checked,voice:$('pVoice').checked},st=stepOf(n),kg=+$('pKg').value;if(kg)keep(n,kg);if($('pSex').value)n.sex=$('pSex').value;
   if(!C||o.E!==E||o.top!==top){n.T=lim(n,E+2*st);n.H=lim(n,E+4*st);fitTH(n)}
   if(!C||o.age!==age){maxHr=Math.round(208-.7*age);$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(x){}}
   C=n;saveC();fillC();nextCard();show('live');say(`Profil gespeichert. Dein Maximalpuls ist auf ${maxHr} eingestellt. Kennst du deinen gemessenen Wert, trag ihn unter „Einstellungen“ ein.`)};
@@ -813,7 +840,7 @@ function bars(rows,unit,d=0){const m=Math.max(...rows.map(r=>r[1]))||1;
 const RL=2*Math.PI*50,arc=f=>`${(Math.max(0,Math.min(1,f||0))*RL).toFixed(1)} 400`;
 const ring=(n,v,f,c,sub='',o={})=>`<div class="rg${o.s?' s':''}" style="--c:var(--${c})"><span>${n}</span><div class="o"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)"><circle class="t" cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" stroke-dasharray="${arc(f)}"${f>0?'':' hidden'}/><circle class="z" cx="60" cy="60" r="57.5" hidden/></g></svg><b${o.id?` id="${o.id}"`:''}${v.length>4?' class="l"':''}>${v}</b></div><span class="u">${sub}</span></div>`;
 let best={km:0,kj:0,w:0};
-async function loadBest(){const n={km:0,kj:0,w:0};for(const s of await all())if(!s.demo&&!s.open&&!s.man){n.km=Math.max(n.km,s.km);n.kj=Math.max(n.kj,s.kj);for(const p of s.p)if(p[4]>n.w)n.w=p[4]}best=n}
+async function loadBest(){const n={km:0,kj:0,w:0};for(const s of await all())if(!s.demo&&!s.open&&!s.man){n.km=Math.max(n.km,s.km);n.kj=Math.max(n.kj,kcalOf(s).v||0);for(const p of s.p)if(p[4]>n.w)n.w=p[4]}best=n}
 const topW=()=>Math.max(300,Math.ceil(best.w/50)*50),topR=()=>C?C.top:12;
 $('dash').innerHTML=[['Puls','vHr','hr'],['Umdrehungen','vRpm','rpm'],['Leistung','vW','w'],['Widerstand','vRes','res']].map(x=>ring(x[0],'–',0,x[2],'',{id:x[1]})).join('');
 $('dash2').innerHTML=[['Zeit','vT'],['Distanz (km)','vD'],['Tempo (km/h)','vK'],['Energie (kcal, ca.)','vC']].map(x=>ring(x[0],'–',0,'neu','',{id:x[1],s:1})).join('');
@@ -832,7 +859,7 @@ function dash(){const s=cur,h=get('hr'),a=get('rpm'),w=get('w'),b=get('res'),k=g
   const T=s?s.plan?total(s.plan):s.test?1320:3600:3600,t=s?s.t:0,K=best.km>=1?best.km:20,E=best.kj>=10?best.kj:300;
   turn('vT',clock(t),t/T,s&&(s.plan||s.test)?`von ${clock(T)}`:'Voller Ring: 1 Stunde');
   turn('vD',de(s?s.km:0,2),s?s.km/K:0,best.km>=1?`Dein Rekord: ${de(K,1)}`:`Voller Ring: ${K}`);
-  turn('vK',de(k,1),k/50,'Skala bis 50');turn('vC',s&&s.kj?de(s.kj):'–',s?s.kj/E:0,best.kj>=10?`Dein Rekord: ${de(E)}`:`Voller Ring: ${E}`)}
+  turn('vK',de(k,1),k/50,'Skala bis 50');const kc=s?kcalOf(s).v||0:0;turn('vC',kc?de(kc):'–',kc/E,best.kj>=10?`Dein Rekord: ${de(E)}`:`Voller Ring: ${E}`)}
 
 /* ---------- Anzeige ---------- */
 let tab=0; // 0 = Pulszonen, sonst Verlauf aus LINES
@@ -862,7 +889,7 @@ async function report(){
     <h2>${day(s.id)}${s.demo?' (Demo)':s.man?', '+esc(s.man.bike):''}: ${clock(s.t)}, ${de(s.km,1)} km</h2>
     ${s.man?`<div class="card"><h3>Von Hand eingetragen, unter Vorbehalt</h3><p>Anstrengung: ${esc((RP.find(x=>x[0]===s.rpe)||['','–'])[1])}. ${(manCompare(s,list)||{text:'Für einen Vergleich fehlt noch eine ähnliche Fahrt auf demselben Rad.'}).text}</p></div>`:''}${calCard(s)}${rateCard(s)}${rampCard(s,list)}<div class="grid">${O('Puls im Schnitt',a.hr,0,'hr',s.max,'hr',`Maximalpuls ${s.max}`)}${O('U/min im Schnitt',a.rpm,0,'rpm',120,'rpm','Skala bis 120')}${O('Watt im Schnitt',a.w,0,'w',topW(),'w',`Skala bis ${topW()}`)}${O('Widerstand im Schnitt',a.res,1,'res',Math.max(topR(),a.res||0),'res',`Skala bis ${de(Math.max(topR(),a.res||0))}`)}</div>
     <div class="grid">${T('Höchster Puls',a.hrMax,0,'hrMax')}${T('Höchste Leistung',a.wMax,0,'wMax')}${T('kcal (ca.)',a.kcal,0,'kcal')}${T('Watt pro Herzschlag/min',a.eff,2,'eff')}</div>
-    ${s.man?'':`<div class="card"><h3>Pulszonen</h3><div class="zones">${zones(a.z,s.max)}</div></div>`}${recovCard(s,list)}${dayCard(s)}${s.demo?'':distCard(s,list)}<div id="chS"></div>`;wireRate(s);wireRamp(s);
+    ${s.man?'':`<div class="card"><h3>Pulszonen</h3><div class="zones">${zones(a.z,s.max)}</div></div>`}${kcalCard(s)}${recovCard(s,list)}${dayCard(s)}${s.demo?'':distCard(s,list)}<div id="chS"></div>`;wireRate(s);wireRamp(s);
     lines($('chS'),s.p);
     $('back').onclick=()=>{view='';report()};if(!s.man)$('tcx').onclick=()=>save(`training-${new Date(s.id).toLocaleDateString('sv')}.tcx`,tcx(s),'application/vnd.garmin.tcx+xml');
     $('del').onclick=async e=>{if(e.target.dataset.sure){await store('readwrite',o=>o.delete(s.id));view='';report()}else{e.target.dataset.sure=1;e.target.textContent='Wirklich löschen?'}};
@@ -871,7 +898,7 @@ async function report(){
   const real=list.filter(x=>!x.demo),weeks=[];
   for(let i=0;i<8;i++){const a=monday(Date.now());a.setDate(a.getDate()-7*i);const e=new Date(a);e.setDate(e.getDate()+7);weeks.push([a,real.filter(x=>x.id>=a&&x.id<e)])}
   const sum=(l,k)=>l.reduce((n,x)=>n+x[k],0),W=weeks[0][1],V=weeks[1][1],eff=real.filter(x=>!x.ramp&&!x.cal&&!x.man).map(x=>[day(x.id),stats(x).eff]).filter(x=>x[1]!=null).slice(0,10).reverse();
-  box.innerHTML=(real.length?`<h2>Diese Woche</h2><div class="grid">${[['Trainings',W.length,V.length,0,3,'Voller Ring: 3'],['Minuten',sum(W,'t')/60,sum(V,'t')/60,0,150,'Wochenziel der WHO: 150'],['Kilometer',sum(W,'km'),sum(V,'km'),1],['kcal (ca.)',sum(W,'kj'),sum(V,'kj'),0]].map(r=>{const m=r[4]||r[2];return ring(r[0],de(r[1],r[3]),m?r[1]/m:0,r[4]===150?'acc':'neu',r[4]?`${r[5]}<br>Vorwoche: ${de(r[2],r[3])}`:r[2]?`Voller Ring: Vorwoche (${de(r[2],r[3])})`:'Vorwoche: 0',{s:1})}).join('')}</div>
+  box.innerHTML=(real.length?`<h2>Diese Woche</h2><div class="grid">${[['Trainings',W.length,V.length,0,3,'Voller Ring: 3'],['Minuten',sum(W,'t')/60,sum(V,'t')/60,0,150,'Wochenziel der WHO: 150'],['Kilometer',sum(W,'km'),sum(V,'km'),1],['kcal (ca.)',kcSum(W),kcSum(V),0]].map(r=>{const m=r[4]||r[2];return ring(r[0],de(r[1],r[3]),m?r[1]/m:0,r[4]===150?'acc':'neu',r[4]?`${r[5]}<br>Vorwoche: ${de(r[2],r[3])}`:r[2]?`Voller Ring: Vorwoche (${de(r[2],r[3])})`:'Vorwoche: 0',{s:1})}).join('')}</div>
   <div class="card"><h3>Trainingsminuten pro Woche</h3>${bars(weeks.slice().reverse().map(w=>['ab '+w[0].toLocaleDateString('de-DE',{day:'numeric',month:'short'}),sum(w[1],'t')/60]),'')}</div>
   ${eff.length>1?`<div class="card"><h3>Watt pro Herzschlag/min</h3><p class="dim">Steigt der Wert bei ähnlichen Trainings, leistest du bei gleichem Puls mehr.</p>${bars(eff,'',2)}</div>`:''}`:'')+bodyCard(list)+pdfCard(real)+
   `<h2>Alle Trainings</h2><div class="row"><button data-man>Training nachtragen</button></div><div class="card scroll"><table><thead><tr><th>Datum</th><th>Dauer</th><th>Puls</th><th>Watt</th><th></th></tr></thead><tbody>${list.map(x=>{const a=stats(x);return `<tr><td>${day(x.id)}${x.demo?' (Demo)':x.man?`<br><span class="dim">${esc(x.man.bike)}, nachgetragen</span>`:''}</td><td>${clock(x.t)}</td><td>${de(a.hr)}</td><td>${de(a.w)}</td><td><button data-s="${x.id}">Ansehen</button></td></tr>`}).join('')}</tbody></table></div>`;
@@ -1020,7 +1047,7 @@ function pdfRange(z,first,t=Date.now()){const e=new Date(t),end=d0(e.getFullYear
 function pdfGroups(a,b){const n=(b-a)/DAY,out=[];let d=new Date(a),k=n<=62?'w':n<=1100?'m':'y';if(k==='w')d=monday(a);else d=new Date(d.getFullYear(),k==='m'?d.getMonth():0,1);
   while(+d<b){const e=new Date(d);k==='w'?e.setDate(e.getDate()+7):k==='m'?e.setMonth(e.getMonth()+1):e.setFullYear(e.getFullYear()+1);out.push([k==='w'?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):k==='m'?d.toLocaleDateString('de-DE',{month:'2-digit',year:'numeric'}):''+d.getFullYear(),Math.max(+d,a),Math.min(+e,b)]);d=e}return{k,g:out}}
 const pdfKind=s=>s.man?s.man.bike+' *':s.ramp?'Rampentest':s.cal?'Bike einmessen':s.test?'Vergleichsfahrt':s.plan?TY[s.plan.type].n:'Freies Training';
-function pdfSum(l){const own=l.filter(s=>!s.man&&!s.cal&&!s.ramp).map(s=>[s,stats(s)]),av=k=>{const v=own.filter(x=>x[1][k]!=null),t=v.reduce((n,x)=>n+x[0].t,0);return t?v.reduce((n,x)=>n+x[1][k]*x[0].t,0)/t:null},sum=k=>l.reduce((n,x)=>n+(x[k]||0),0);return{n:l.length,min:sum('t')/60,km:sum('km'),kcal:sum('kj'),hr:av('hr'),w:av('w'),eff:av('eff')}}
+function pdfSum(l){const own=l.filter(s=>!s.man&&!s.cal&&!s.ramp).map(s=>[s,stats(s)]),av=k=>{const v=own.filter(x=>x[1][k]!=null),t=v.reduce((n,x)=>n+x[0].t,0);return t?v.reduce((n,x)=>n+x[1][k]*x[0].t,0)/t:null},sum=k=>l.reduce((n,x)=>n+(x[k]||0),0);return{n:l.length,min:sum('t')/60,km:sum('km'),kcal:kcSum(l),hr:av('hr'),w:av('w'),eff:av('eff')}}
 function pdfTrend(l,old,doc){const e=x=>x.filter(s=>!s.man&&!s.ramp&&!s.cal).map(s=>({id:s.id,b:steady(s)})).filter(x=>x.b.length>=5),v=e(l),o=e(old),out=[],say1=(c,a)=>out.push(doc?`Herzfrequenz bei gleicher Belastung ${a}: ${Math.abs(c.d)<MIN_BPM?`kein klarer Unterschied (unter ${MIN_BPM}/min)`:`im Mittel ${de(Math.abs(c.d))}/min ${c.d<0?'niedriger':'höher'}`}.`:c.d<=-MIN_BPM?`Fitter ${a}: im Schnitt ${beats(c.d)} weniger bei gleicher Belastung.`:c.d>=MIN_BPM?`Puls ${a} ${beats(c.d)} höher bei gleicher Belastung. Das kann auch an Müdigkeit, Wärme, Stress oder einer Trainingspause liegen.`:`Kein klarer Unterschied ${a}: weniger als ${MIN_BPM} Schläge bei gleicher Belastung.`);
   if(v.length>=6&&v[2].id-v[v.length-3].id>=14*DAY){const c=compare(v.slice(0,3).flatMap(x=>x.b),v.slice(-3).flatMap(x=>x.b));if(c.n>=10)say1(c,'am Ende gegenüber dem Anfang dieses Zeitraums')}
   if(v.length>=3&&o.length>=3){const c=compare(v.flatMap(x=>x.b),o.flatMap(x=>x.b));if(c.n>=10)say1(c,'gegenüber dem Zeitraum davor')}
@@ -1038,7 +1065,7 @@ function pdfReport(z,list,H=recs,B=bps){const cut=(l,a,b)=>l.filter(x=>x.id>=a&&
    if(bp.length){const m=bpMean(bp);D.p(`Blutdruck, Schnitt aller ${m.n} ${m.n===1?'Messung':'Messungen'} im Zeitraum: ${m.s}/${m.d} mmHg. Zu Hause gemessen gilt 135/85 als Grenze zum Bluthochdruck. Das ist keine Diagnose.`);D.h('Alle Blutdruckwerte');D.table([['Zeit',150],['Oben',60,'r'],['Unten',60,'r'],['Puls',60,'r']],[...bp].reverse().map(x=>[`${dShort(x.id)}, ${new Date(x.id).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`,de(x.s),de(x.d),de(x.p)]))}
    if(h.length){D.h('Alle Erholungs-Checks');D.table([['Zeit',110],['Ruhepuls (1/min)',90,'r'],['HRV, RMSSD (ms)',95,'r'],['Schlaf',65],['Müdigkeit',80],['Stress',60]],[...h].reverse().map(x=>[`${dShort(x.id)}, ${new Date(x.id).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`,de(x.hr),de(x.rm),...x.q.map((v,i)=>RQ[i][1][v-1])]))}}
   if(l.length){D.h('Alle Trainings');D.table([['Datum',66],['Art',118],['Dauer',50,'r'],['km',40,'r'],['Puls',38,'r'],['Watt',38,'r'],['Anstrengung',90],['Pulserholung',70,'r']],l.map(s=>{const a=stats(s),c=recov(s);return[dShort(s.id),pdfKind(s),clock(s.t),de(s.km,1),de(a.hr),de(a.w),(RP.find(x=>x[0]===s.rpe)||['','–'])[1],c&&!c.why?de(c.d1):'–']}));
-   D.p('Pulserholung: Schläge, um die der Puls in der ersten Minute nach der Belastung fiel. Kilometer, Watt und Kalorien sind Angaben des Bikes, die Watt sind sehr wahrscheinlich berechnet und nicht gemessen.'+(l.some(s=>s.man)?' * Von Hand eingetragen, anderes Rad: zählt bei Trainings, Minuten, Kilometern und Kalorien mit, aber nicht bei Puls, Watt und Fortschritt.':''),{z:8,g:.35})}
+   D.p('Pulserholung: Schläge, um die der Puls in der ersten Minute nach der Belastung fiel. Kilometer und Watt sind Angaben des Bikes, die Watt sind sehr wahrscheinlich berechnet und nicht gemessen. Die Kilokalorien sind aus Watt und Gewicht geschätzt (ACSM-Radformel, mindestens ± 15 %) und enthalten den Ruheverbrauch.'+(l.some(s=>s.man)?' * Von Hand eingetragen, anderes Rad: zählt bei Trainings, Minuten, Kilometern und Kalorien mit, aber nicht bei Puls, Watt und Fortschritt.':''),{z:8,g:.35})}
   if(l.length){D.h('Weitere Werte je Training');D.table([['Datum',62],['Puls max.',50,'r'],['Watt max.',52,'r'],['U/min',38,'r'],['Widerst.',46,'r'],['kcal',36,'r'],['< 70 %',44,'r'],['70–80 %',46,'r'],['ab 80 %',44,'r'],['Erhol. 2 min',62,'r']],l.map(s=>{const a=stats(s),c=recov(s),z=a.z,zt=v=>s.man?'–':clock(v);return[dShort(s.id),de(a.hrMax),de(a.wMax),de(a.rpm),de(a.res,1),de(a.kcal),zt(z[0]+z[1]),zt(z[2]),zt(z[3]+z[4]),c&&!c.why&&c.d2!=null?de(c.d2):'–']}));
    D.p('Die drei Prozentspalten zeigen die Zeit (Minuten:Sekunden) im jeweiligen Bereich der eingestellten maximalen Herzfrequenz. Erhol. 2 min: Schläge, um die der Puls in den ersten 2 Minuten nach der Belastung fiel. U/min: Tretfrequenz ohne Pausen. Widerstand: Stufe 1 bis 12 am Bike.',{z:8,g:.35})}
   pdfMethod(D,l,h,bp,l.some(s=>s.ramp));
@@ -1088,7 +1115,7 @@ $('mf').onsubmit=async e=>{e.preventDefault();const v=i=>$(i).value===''?null:+$
   if(!(at<=Date.now()+6e4)){say('Der Beginn liegt in der Zukunft.');return}
   if(m.hr&&m.hrMax&&m.hrMax<m.hr){say('Der höchste Puls kann nicht unter dem Durchschnitt liegen.');return}
   try{let id=at;const l=await all();while(l.some(s=>s.id===id))id++;
-    await store('readwrite',o=>o.put({id,t:v('mT')*60,km:v('mKm')||0,kj:v('mK')||0,max:maxHr,demo:false,open:false,p:[],rpe:v('mRpe'),man:m}));
+    await store('readwrite',o=>o.put({id,t:v('mT')*60,km:v('mKm')||0,kj:v('mK')||0,...(C&&C.kg?{kg:C.kg}:{}),max:maxHr,demo:false,open:false,p:[],rpe:v('mRpe'),man:m}));
     view='s'+id;show('log');scrollTo(0,0);say('Training gespeichert.')}
   catch(x){say('Speichern fehlgeschlagen: '+x.message)}};
 addEventListener('resize',()=>{draw();if(!$('log').hidden)report()});
@@ -1100,16 +1127,16 @@ if(window.Native)addEventListener('click',e=>{const a=e.target.closest('a[target
 function save(name,text,type){if(window.Native){Native.save(name,text,type);return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function tcx(s){const a=stats(s),iso=u=>new Date(s.id+u*1000).toISOString();
   return `<?xml version="1.0" encoding="UTF-8"?>
-<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:x="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${iso(0)}</Id><Lap StartTime="${iso(0)}"><TotalTimeSeconds>${s.t.toFixed(1)}</TotalTimeSeconds><DistanceMeters>${(s.km*1000).toFixed(1)}</DistanceMeters><Calories>${Math.min(65535,Math.round(s.kj))}</Calories>${a.hr?`<AverageHeartRateBpm><Value>${Math.round(a.hr)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${a.hrMax}</Value></MaximumHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:x="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${iso(0)}</Id><Lap StartTime="${iso(0)}"><TotalTimeSeconds>${s.t.toFixed(1)}</TotalTimeSeconds><DistanceMeters>${(s.km*1000).toFixed(1)}</DistanceMeters><Calories>${Math.min(65535,Math.round(a.kcal||0))}</Calories>${a.hr?`<AverageHeartRateBpm><Value>${Math.round(a.hr)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${a.hrMax}</Value></MaximumHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
 ${s.p.map(p=>`<Trackpoint><Time>${iso(p[1])}</Time><DistanceMeters>${(p[7]*1000).toFixed(1)}</DistanceMeters>${p[2]?`<HeartRateBpm><Value>${p[2]}</Value></HeartRateBpm>`:''}${p[3]!=null?`<Cadence>${Math.min(254,Math.round(p[3]))}</Cadence>`:''}${p[4]>=0&&p[4]!=null?`<Extensions><x:TPX><x:Watts>${p[4]}</x:Watts></x:TPX></Extensions>`:''}</Trackpoint>`).join('\n')}
 </Track></Lap></Activity></Activities></TrainingCenterDatabase>`}
 $('exp').onclick=async()=>save(`training-sicherung-${new Date().toLocaleDateString('sv')}.json`,JSON.stringify({coach:C,maxHr,hrv:recs,bp:bps,s:(await all()).filter(s=>!s.open)}),'application/json');
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const n=v=>{v=+v;if(!isFinite(v))throw Error('ungültige Werte');return v};
-    const raw=JSON.parse(await f.text()),l=(Array.isArray(raw)?raw:raw.s).map(s=>({id:n(s.id),t:n(s.t),km:n(s.km),kj:n(s.kj),max:n(s.max),demo:!!s.demo,open:false,...(s.test?{test:{res:n(s.test.res),rpm:n(s.test.rpm)}}:{}),...(s.cal?{cal:{top:n(s.cal.top)}}:{}),...(s.ramp?{ramp:{kg:n(s.ramp.kg),age:n(s.ramp.age),sex:s.ramp.sex==='w'?'w':'m',w0:n(s.ramp.w0),...(Array.isArray(s.ramp.st)&&s.ramp.warm?(q=>({warm:q(s.ramp.warm),st:s.ramp.st.map(q)}))(c=>({res:n(c.res),b:n(c.b),w:n(c.w)})):{}),end:s.ramp.end==null?n(s.t):n(s.ramp.end)}}:{}),...(s.man?{man:{bike:String(s.man.bike||'Unbekannt').slice(0,40),...Object.fromEntries(['hr','hrMax','w','rpm','res'].map(k=>[k,s.man[k]==null?null:n(s.man[k])]))}}:{}),...(s.rpe!=null?{rpe:n(s.rpe),note:String(s.note||'')}:{}),
+    const raw=JSON.parse(await f.text()),l=(Array.isArray(raw)?raw:raw.s).map(s=>({id:n(s.id),t:n(s.t),km:n(s.km),kj:n(s.kj),...(s.kg>0?{kg:n(s.kg)}:{}),max:n(s.max),demo:!!s.demo,open:false,...(s.test?{test:{res:n(s.test.res),rpm:n(s.test.rpm)}}:{}),...(s.cal?{cal:{top:n(s.cal.top)}}:{}),...(s.ramp?{ramp:{kg:n(s.ramp.kg),age:n(s.ramp.age),sex:s.ramp.sex==='w'?'w':'m',w0:n(s.ramp.w0),...(Array.isArray(s.ramp.st)&&s.ramp.warm?(q=>({warm:q(s.ramp.warm),st:s.ramp.st.map(q)}))(c=>({res:n(c.res),b:n(c.b),w:n(c.w)})):{}),end:s.ramp.end==null?n(s.t):n(s.ramp.end)}}:{}),...(s.man?{man:{bike:String(s.man.bike||'Unbekannt').slice(0,40),...Object.fromEntries(['hr','hrMax','w','rpm','res'].map(k=>[k,s.man[k]==null?null:n(s.man[k])]))}}:{}),...(s.rpe!=null?{rpe:n(s.rpe),note:String(s.note||'')}:{}),
       ...(s.plan&&Object.hasOwn(TY,s.plan.type)&&TY[s.plan.type].steps[s.plan.lv]?{plan:{type:s.plan.type,lv:n(s.plan.lv),step:n(s.plan.step),top:n(s.plan.top),med:!!s.plan.med,ph:s.plan.ph.filter(x=>Object.hasOwn(PH,x.k)).map(x=>({k:x.k,sec:n(x.sec),res:n(x.res),rpm:n(x.rpm)}))}}:{}),p:s.p.map(p=>Array.from({length:8},(_,i)=>p[i]==null?null:n(p[i])))})),hv=(Array.isArray(raw.hrv)?raw.hrv:[]).map(x=>({id:n(x.id),rm:n(x.rm),hr:n(x.hr),q:[0,1,2].map(i=>Math.max(1,Math.min(3,n(x.q[i]))))})).filter(x=>x.rm>0),bv=(Array.isArray(raw.bp)?raw.bp:[]).map(x=>({id:n(x.id),s:n(x.s),d:n(x.d),p:x.p==null?null:n(x.p)})).filter(x=>x.s>x.d&&x.d>0);
     await store('readwrite',o=>{l.forEach(s=>o.put(s))});const have=new Set(recs.map(x=>dayKey(x.id)));recs=recs.concat(hv.filter(x=>!have.has(dayKey(x.id))&&have.add(dayKey(x.id)))).sort((a,b)=>a.id-b.id);saveR();bps=bps.concat(bv.filter(x=>!bps.some(y=>y.id===x.id))).sort((a,b)=>a.id-b.id);saveB();const c=raw.coach,own=!!C;
-    if(c&&!own){C={age:n(c.age),top:n(c.top),E:n(c.E),T:n(c.T),H:n(c.H),health:['ok','easy','all'].includes(c.health)?c.health:'stop',med:!!c.med,voice:!!c.voice,...(c.kg?{kg:n(c.kg)}:{}),...(c.sex?{sex:c.sex==='w'?'w':'m'}:{}),lv:Object.fromEntries(Object.keys(TY).map(k=>[k,Math.max(0,Math.min(TY[k].steps.length-1,Math.floor(n(c.lv[k]))))]))};saveC();maxHr=n(raw.maxHr);$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(x){}}
+    if(c&&!own){C={age:n(c.age),top:n(c.top),E:n(c.E),T:n(c.T),H:n(c.H),health:['ok','easy','all'].includes(c.health)?c.health:'stop',med:!!c.med,voice:!!c.voice,...(c.kg?{kg:n(c.kg)}:{}),...(c.kg0?{kg0:n(c.kg0)}:{}),...(c.sex?{sex:c.sex==='w'?'w':'m'}:{}),lv:Object.fromEntries(Object.keys(TY).map(k=>[k,Math.max(0,Math.min(TY[k].steps.length-1,Math.floor(n(c.lv[k]))))]))};saveC();maxHr=n(raw.maxHr);$('max').value=maxHr;try{localStorage.maxHr=maxHr}catch(x){}}
     fillC();nextCard();say(`${l.length} Trainings geladen.${c&&own?' Dein Profil auf diesem Gerät ist unverändert.':''}`)}
   catch(x){say('Die Sicherung konnte nicht gelesen werden: '+x.message)}e.target.value=''};
 
