@@ -449,7 +449,7 @@ function manCard(real){const seen=new Set(),rows=[];for(const s of real)if(s.man
     rows.push(`<p><b>${esc(s.man.bike)}:</b> ${c?`${day(s.id)} gegen ${day(c.o.id)}. ${c.text}`:'Noch keine zwei ähnlichen Fahrten mit Puls und gleicher Belastung.'}</p>`)}
   return rows.length?`<div class="card"><h3>Andere Räder (unter Vorbehalt)</h3>${rows.join('')}<p class="dim">Diese Werte sind von Hand eingetragen und nur mit demselben Rad vergleichbar. Sie zählen für Trainingszeit und Erholung, aber nicht für die Auswertung oben, deine Rekorde und den Rampentest.</p></div>`:''}
 async function progress(){
-  const real=(await all()).filter(s=>!s.open&&!s.demo),T=trend(real),tests=real.filter(s=>s.test).map(s=>({s,r:testRide(s)}));
+  const real=(await all()).filter(s=>!s.open&&!s.demo&&zaehlt(s)),T=trend(real),tests=real.filter(s=>s.test).map(s=>({s,r:testRide(s)}));
   const last=tests.find(x=>x.r.ok),same=last?tests.filter(x=>x.r.ok&&x.s.test.res===last.s.test.res&&x.s.test.rpm===last.s.test.rpm).reverse():[],bad=tests.filter(x=>!x.r.ok);
   let tt='Noch keine gültige Vergleichsfahrt. Starte sie unter „Training“ und wiederhole sie etwa alle 2 Wochen mit denselben Werten.';
   if(same.length===1)tt='Dein Ausgangswert steht. Wiederhole die Fahrt in etwa 2 Wochen mit denselben Werten.';
@@ -560,19 +560,22 @@ function demoRide(){const w=where(cur.plan,cur.t),x=w?w.x:cur.plan.ph[cur.plan.p
   put({res:late&&now.res?now.res.v:x.res,rpm:x.rpm-3+Math.random()*6,w:Math.round(60+x.res*7+Math.random()*6),kmh:x.rpm/2.9,hr:Math.round(z+(goal-z)*.2)})}
 
 // Auswahl der nächsten Einheit. l: eigene Trainings, neueste zuerst
+// Unter 10 Minuten ist es keine Trainingseinheit (Vorgabe des Nutzers): gespeichert, aber nirgends mitgezählt.
+// Ausnahmen: Watt-Tabelle, 48 Stunden Pause nach harter Belastung und die Sperre nach abgebrochenen Tests.
+const MINT=600,zaehlt=s=>s.t>=MINT;
 const DAY=864e5,isHard=s=>!!s.ramp||!!s.man&&s.rpe>=7||!!s.plan&&s.plan.type!=='easy',done=s=>!!s.plan&&s.rpe!=null&&s.t>=total(s.plan)*.8;
-function advise(l,c,tired,t=Date.now()){
+function advise(every,c,tired,t=Date.now()){const l=every.filter(zaehlt),hh=every.find(isHard);
   const E=(why,d=0)=>({type:'easy',lv:Math.max(0,c.lv.easy-d),why}),easy=l.filter(s=>done(s)&&!isHard(s)).length,last=l[0];
   if(c.health==='stop')return null;
   if(tired)return E('Du bist müde, also heute kürzer und locker.',1);
   if(last&&t-last.id>14*DAY)return E('Nach mehr als 2 Wochen Pause fängst du locker wieder an.',1);
   if(easy<4)return E(`Grundlage aufbauen: ${easy} von 4 lockeren Einheiten geschafft. Danach kommen zügige Einheiten und Intervalle dazu.`);
   const hi=l.findIndex(isHard),h=l[hi];
-  if(h&&t-h.id<2*DAY)return E('Deine letzte harte Einheit ist keine 48 Stunden her. Locker hilft dir beim Erholen.');
-  const okT=l.find(s=>s.test&&testRide(s).ok),anyT=l.find(s=>s.test);
+  if(hh&&t-hh.id<2*DAY)return E('Deine letzte harte Einheit ist keine 48 Stunden her. Locker hilft dir beim Erholen.');
+  const okT=l.find(s=>s.test&&testRide(s).ok),anyT=every.find(s=>s.test);
   if((!okT||t-okT.id>14*DAY)&&(!anyT||t-anyT.id>3*DAY))return {type:'test',why:'Zeit für eine Vergleichsfahrt. Sie zeigt, ob dein Puls bei gleicher Belastung sinkt.'};
   if(c.health==='easy')return E('Für dich sind nur lockere Einheiten freigegeben.');
-  if(rampDue(l,t)&&rampReady(l,c,t).ready)return {type:'ramp',why:'Deine Trainings zeigen genug Grundfitness für einen Rampentest. Mach ihn nur ausgeruht. Heute nicht? Nimm einfach eine andere Einheit.'};
+  if(rampDue(every,t)&&rampReady(every,c,t).ready)return {type:'ramp',why:'Deine Trainings zeigen genug Grundfitness für einen Rampentest. Mach ihn nur ausgeruht. Heute nicht? Nimm einfach eine andere Einheit.'};
   const week=l.filter(s=>t-s.id<7*DAY).length;
   if(h&&hi<(week>=3?2:1))return E('Zwischen zwei harten Einheiten kommt etwas Lockeres.');
   const tempo=l.filter(s=>done(s)&&s.plan.type==='tempo').length,type=tempo<2||(h&&(h.ramp||(h.plan||{}).type==='hard'))?'tempo':'hard';
@@ -604,7 +607,7 @@ async function nextCard(){
   const c=C||{top:12,E:4,T:6,H:8,lv:{easy:0,tempo:0,hard:0},health:'ok'},l=(await all()).filter(s=>!s.open&&!s.demo);TAB=learn(l);if(C&&TAB.n>=4&&!localStorage.fitTH){if(fitTH(C))saveC();localStorage.fitTH='1'}if(cur)return;
   const a=advise(l,c,tired);
   if(!a){box.innerHTML='<h3>Bitte erst ärztlich abklären</h3><p>Mit deinen Angaben plant der Trainer noch kein Training. Lass dir sagen, welche Belastung für dich in Ordnung ist, und trag es dann im Profil ein.</p>';return}
-  const min=l.filter(s=>Date.now()-s.id<7*DAY).reduce((n,s)=>n+s.t,0)/60;
+  const min=l.filter(s=>zaehlt(s)&&Date.now()-s.id<7*DAY).reduce((n,s)=>n+s.t,0)/60;
   const opt=['easy'].concat(c.health==='easy'||(!demoOn&&l.filter(s=>done(s)&&!isHard(s)).length<4)?[]:['tempo','hard'],c.health==='easy'?[]:['ramp']);
   const len=(t,v)=>de(total(makePlan(t,v,c))/60);
   box.innerHTML=`<h3>Nächste Einheit: ${a.type==='test'?'Vergleichsfahrt, 22 Minuten':a.type==='ramp'?'Rampentest, etwa 25 Minuten':`${TY[a.type].n}, ${a.type==='easy'?'':stepName(a.type,a.lv)+', '}${len(a.type,a.lv)} Minuten`}</h3><p>${a.why}${a.type==='easy'?'':recNote()}</p>
@@ -718,16 +721,16 @@ function rampRes(s){if(!s.ramp)return null;const r=s.ramp,dur=(r.end??s.t)-R_WAR
   const ml=r.sex==='w'?9.39*w+7.7*r.kg-5.88*r.age+136.7:10.51*w+6.35*r.kg-10.49*r.age+519.3;
   return {ok:true,dur,w,v:ml/r.kg,f:(r.sex==='w'?1.65:1.76)*w*6.12/r.kg+3.5,err:ml/r.kg*R_ERR}}
 const rampDue=(l,t)=>!l.some(s=>s.ramp&&(t-s.id<7*DAY||t-s.id<56*DAY&&rampRes(s).ok));
-function rampReady(l,c,t=Date.now()){
+function rampReady(every,c,t=Date.now()){const l=every.filter(zaehlt);
   const reg=l.filter(s=>s.t>=1200&&t-s.id<84*DAY),weeks=l.length?Math.floor((t-l[l.length-1].id)/(7*DAY)):0,
     calm=l.filter(s=>{if(!done(s)||isHard(s)||s.t<1750||s.rpe>5)return false;const h=stats(s).hr;return h!=null&&h<=s.max*.77}).length,
-    good=k=>l.filter(s=>done(s)&&s.plan.type===k&&s.rpe<9).length,T=good('tempo'),H=good('hard'),h=l.find(isHard);
+    good=k=>l.filter(s=>done(s)&&s.plan.type===k&&s.rpe<9).length,T=good('tempo'),H=good('hard'),h=every.find(isHard);
   const crit=[[weeks>=8,`Seit mindestens 8 Wochen dabei (bisher ${weeks})`],
     [reg.length>=12,`12 Trainings ab 20 Minuten in den letzten 12 Wochen (bisher ${reg.length})`],
     [calm>=3,`3 lockere Einheiten ab 30 Minuten mit ruhigem Puls, höchstens „Mittel“ anstrengend (bisher ${calm})`],
     [T>=2&&H>=2,`2 zügige Einheiten und 2 Intervall-Einheiten gut geschafft (bisher ${T} und ${H})`],
     [!!l[0]&&t-l[0].id<14*DAY&&!(h&&t-h.id<2*DAY),'Gerade im Training und seit 48 Stunden keine harte Einheit'],
-    [learn(l).n>=4,`Watt-Tabelle deines Bikes: mindestens 4 Widerstandsstufen gelernt (bisher ${learn(l).n})`]];
+    [learn(every).n>=4,`Watt-Tabelle deines Bikes: mindestens 4 Widerstandsstufen gelernt (bisher ${learn(every).n})`]];
   if(c.med)crit.push([false,'Mit deinen Medikamenten bitte erst ärztlich absprechen']);
   return {crit,ready:(c.health==='ok'||c.health==='all')&&crit.every(x=>x[0])}}
 const critList=x=>`<ul>${x.crit.map(([ok,t])=>`<li>${ok?'✓ Erfüllt':'○ Offen'}: ${t}</li>`).join('')}</ul>`;
@@ -840,7 +843,7 @@ function bars(rows,unit,d=0){const m=Math.max(...rows.map(r=>r[1]))||1;
 const RL=2*Math.PI*50,arc=f=>`${(Math.max(0,Math.min(1,f||0))*RL).toFixed(1)} 400`;
 const ring=(n,v,f,c,sub='',o={})=>`<div class="rg${o.s?' s':''}" style="--c:var(--${c})"><span>${n}</span><div class="o"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)"><circle class="t" cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" stroke-dasharray="${arc(f)}"${f>0?'':' hidden'}/><circle class="z" cx="60" cy="60" r="57.5" hidden/></g></svg><b${o.id?` id="${o.id}"`:''}${v.length>4?' class="l"':''}>${v}</b></div><span class="u">${sub}</span></div>`;
 let best={km:0,kj:0,w:0};
-async function loadBest(){const n={km:0,kj:0,w:0};for(const s of await all())if(!s.demo&&!s.open&&!s.man){n.km=Math.max(n.km,s.km);n.kj=Math.max(n.kj,kcalOf(s).v||0);for(const p of s.p)if(p[4]>n.w)n.w=p[4]}best=n}
+async function loadBest(){const n={km:0,kj:0,w:0};for(const s of await all())if(!s.demo&&!s.open&&!s.man&&zaehlt(s)){n.km=Math.max(n.km,s.km);n.kj=Math.max(n.kj,kcalOf(s).v||0);for(const p of s.p)if(p[4]>n.w)n.w=p[4]}best=n}
 const topW=()=>Math.max(300,Math.ceil(best.w/50)*50),topR=()=>C?C.top:12;
 $('dash').innerHTML=[['Puls','vHr','hr'],['Umdrehungen','vRpm','rpm'],['Leistung','vW','w'],['Widerstand','vRes','res']].map(x=>ring(x[0],'–',0,x[2],'',{id:x[1]})).join('');
 $('dash2').innerHTML=[['Zeit','vT'],['Distanz (km)','vD'],['Tempo (km/h)','vK'],['Energie (kcal, ca.)','vC']].map(x=>ring(x[0],'–',0,'neu','',{id:x[1],s:1})).join('');
@@ -881,27 +884,28 @@ const day=id=>new Date(id).toLocaleDateString('de-DE',{weekday:'short',day:'nume
 const monday=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 let view='';
 async function report(){
-  const box=$('log'),list=(await all()).filter(s=>!s.open),s=list.find(x=>'s'+x.id===view);
-  if(s){const a=stats(s),kind=x=>x.man?'man'+bikeOf(x):x.plan?x.plan.type:x.ramp?'ramp':x.cal?'cal':x.test?'test':'',prev=list.find(x=>x.id<s.id&&!x.demo&&kind(x)===kind(s)),b=prev&&stats(prev);
+  const box=$('log'),every=(await all()).filter(s=>!s.open),s=every.find(x=>'s'+x.id===view),list=every.filter(zaehlt);
+  if(s){const a=stats(s),kind=x=>x.man?'man'+bikeOf(x):x.plan?x.plan.type:x.ramp?'ramp':x.cal?'cal':x.test?'test':'',prev=zaehlt(s)&&list.find(x=>x.id<s.id&&!x.demo&&kind(x)===kind(s)),b=prev&&stats(prev);
     const dv=(v,d,k)=>b&&!s.demo&&v!=null&&b[k]!=null?`${v-b[k]>=0?'+':'−'}${de(Math.abs(v-b[k]),d)} zum vorigen`:'',
       T=(n,v,d,k)=>`<div class="tile"><span>${n}</span><b>${de(v,d)}</b><span>${dv(v,d,k)}</span></div>`,O=(n,v,d,k,m,c,t)=>ring(n,de(v,d),v/m,c,[t,dv(v,d,k)].filter(Boolean).join('<br>'));
     box.innerHTML=`<div class="row"><button id="back">Alle Trainings</button>${s.man?'':'<button id="tcx">Als TCX exportieren</button>'}<button id="del">Löschen</button></div>
     <h2>${day(s.id)}${s.demo?' (Demo)':s.man?', '+esc(s.man.bike):''}: ${clock(s.t)}, ${de(s.km,1)} km</h2>
-    ${s.man?`<div class="card"><h3>Von Hand eingetragen, unter Vorbehalt</h3><p>Anstrengung: ${esc((RP.find(x=>x[0]===s.rpe)||['','–'])[1])}. ${(manCompare(s,list)||{text:'Für einen Vergleich fehlt noch eine ähnliche Fahrt auf demselben Rad.'}).text}</p></div>`:''}${calCard(s)}${rateCard(s)}${rampCard(s,list)}<div class="grid">${O('Puls im Schnitt',a.hr,0,'hr',s.max,'hr',`Maximalpuls ${s.max}`)}${O('U/min im Schnitt',a.rpm,0,'rpm',120,'rpm','Skala bis 120')}${O('Watt im Schnitt',a.w,0,'w',topW(),'w',`Skala bis ${topW()}`)}${O('Widerstand im Schnitt',a.res,1,'res',Math.max(topR(),a.res||0),'res',`Skala bis ${de(Math.max(topR(),a.res||0))}`)}</div>
+    ${zaehlt(s)?'':`<div class="card" id="kurz"><h3>Kürzer als 10 Minuten</h3><p>Das zählt nicht als Trainingseinheit. Die Fahrt bleibt gespeichert, fehlt aber in Wochenbericht, Fortschritt, Rekorden und PDF.${s.man||s.demo?'':' Ihre Wattwerte helfen trotzdem der Watt-Tabelle deines Bikes.'}</p></div>`}
+    ${s.man?`<div class="card"><h3>Von Hand eingetragen, unter Vorbehalt</h3><p>Anstrengung: ${esc((RP.find(x=>x[0]===s.rpe)||['','–'])[1])}. ${(zaehlt(s)&&manCompare(s,list)||{text:'Für einen Vergleich fehlt noch eine ähnliche Fahrt auf demselben Rad.'}).text}</p></div>`:''}${calCard(s)}${rateCard(s)}${rampCard(s,list)}<div class="grid">${O('Puls im Schnitt',a.hr,0,'hr',s.max,'hr',`Maximalpuls ${s.max}`)}${O('U/min im Schnitt',a.rpm,0,'rpm',120,'rpm','Skala bis 120')}${O('Watt im Schnitt',a.w,0,'w',topW(),'w',`Skala bis ${topW()}`)}${O('Widerstand im Schnitt',a.res,1,'res',Math.max(topR(),a.res||0),'res',`Skala bis ${de(Math.max(topR(),a.res||0))}`)}</div>
     <div class="grid">${T('Höchster Puls',a.hrMax,0,'hrMax')}${T('Höchste Leistung',a.wMax,0,'wMax')}${T('kcal (ca.)',a.kcal,0,'kcal')}${T('Watt pro Herzschlag/min',a.eff,2,'eff')}</div>
-    ${s.man?'':`<div class="card"><h3>Pulszonen</h3><div class="zones">${zones(a.z,s.max)}</div></div>`}${kcalCard(s)}${recovCard(s,list)}${dayCard(s)}${s.demo?'':distCard(s,list)}<div id="chS"></div>`;wireRate(s);wireRamp(s);
+    ${s.man?'':`<div class="card"><h3>Pulszonen</h3><div class="zones">${zones(a.z,s.max)}</div></div>`}${kcalCard(s)}${recovCard(s,list)}${dayCard(s)}${s.demo||!zaehlt(s)?'':distCard(s,list)}<div id="chS"></div>`;wireRate(s);wireRamp(s);
     lines($('chS'),s.p);
     $('back').onclick=()=>{view='';report()};if(!s.man)$('tcx').onclick=()=>save(`training-${new Date(s.id).toLocaleDateString('sv')}.tcx`,tcx(s),'application/vnd.garmin.tcx+xml');
     $('del').onclick=async e=>{if(e.target.dataset.sure){await store('readwrite',o=>o.delete(s.id));view='';report()}else{e.target.dataset.sure=1;e.target.textContent='Wirklich löschen?'}};
     return}
-  if(!list.length){box.innerHTML='<h2>Noch keine Trainings</h2><p class="dim">Nach deinem ersten gespeicherten Training stehen hier Wochenbericht und Fortschritt.</p><button data-man>Training nachtragen</button>'+bodyCard(list)+pdfCard([]);wirePdf([]);return}
+  if(!every.length){box.innerHTML='<h2>Noch keine Trainings</h2><p class="dim">Nach deinem ersten gespeicherten Training stehen hier Wochenbericht und Fortschritt.</p><button data-man>Training nachtragen</button>'+bodyCard(list)+pdfCard([]);wirePdf([]);return}
   const real=list.filter(x=>!x.demo),weeks=[];
   for(let i=0;i<8;i++){const a=monday(Date.now());a.setDate(a.getDate()-7*i);const e=new Date(a);e.setDate(e.getDate()+7);weeks.push([a,real.filter(x=>x.id>=a&&x.id<e)])}
   const sum=(l,k)=>l.reduce((n,x)=>n+x[k],0),W=weeks[0][1],V=weeks[1][1],eff=real.filter(x=>!x.ramp&&!x.cal&&!x.man).map(x=>[day(x.id),stats(x).eff]).filter(x=>x[1]!=null).slice(0,10).reverse();
   box.innerHTML=(real.length?`<h2>Diese Woche</h2><div class="grid">${[['Trainings',W.length,V.length,0,3,'Voller Ring: 3'],['Minuten',sum(W,'t')/60,sum(V,'t')/60,0,150,'Wochenziel der WHO: 150'],['Kilometer',sum(W,'km'),sum(V,'km'),1],['kcal (ca.)',kcSum(W),kcSum(V),0]].map(r=>{const m=r[4]||r[2];return ring(r[0],de(r[1],r[3]),m?r[1]/m:0,r[4]===150?'acc':'neu',r[4]?`${r[5]}<br>Vorwoche: ${de(r[2],r[3])}`:r[2]?`Voller Ring: Vorwoche (${de(r[2],r[3])})`:'Vorwoche: 0',{s:1})}).join('')}</div>
-  <div class="card"><h3>Trainingsminuten pro Woche</h3>${bars(weeks.slice().reverse().map(w=>['ab '+w[0].toLocaleDateString('de-DE',{day:'numeric',month:'short'}),sum(w[1],'t')/60]),'')}</div>
+  <div class="card"><h3>Trainingsminuten pro Woche</h3><p class="dim">Gezählt werden Trainings ab 10 Minuten.</p>${bars(weeks.slice().reverse().map(w=>['ab '+w[0].toLocaleDateString('de-DE',{day:'numeric',month:'short'}),sum(w[1],'t')/60]),'')}</div>
   ${eff.length>1?`<div class="card"><h3>Watt pro Herzschlag/min</h3><p class="dim">Steigt der Wert bei ähnlichen Trainings, leistest du bei gleichem Puls mehr.</p>${bars(eff,'',2)}</div>`:''}`:'')+bodyCard(list)+pdfCard(real)+
-  `<h2>Alle Trainings</h2><div class="row"><button data-man>Training nachtragen</button></div><div class="card scroll"><table><thead><tr><th>Datum</th><th>Dauer</th><th>Puls</th><th>Watt</th><th></th></tr></thead><tbody>${list.map(x=>{const a=stats(x);return `<tr><td>${day(x.id)}${x.demo?' (Demo)':x.man?`<br><span class="dim">${esc(x.man.bike)}, nachgetragen</span>`:''}</td><td>${clock(x.t)}</td><td>${de(a.hr)}</td><td>${de(a.w)}</td><td><button data-s="${x.id}">Ansehen</button></td></tr>`}).join('')}</tbody></table></div>`;
+  `<h2>Alle Trainings</h2><div class="row"><button data-man>Training nachtragen</button></div><div class="card scroll"><table><thead><tr><th>Datum</th><th>Dauer</th><th>Puls</th><th>Watt</th><th></th></tr></thead><tbody>${every.map(x=>{const a=stats(x);return `<tr><td>${day(x.id)}${x.demo?' (Demo)':x.man?`<br><span class="dim">${esc(x.man.bike)}, nachgetragen</span>`:''}${zaehlt(x)?'':'<br><span class="dim">Unter 10 Minuten, zählt nicht</span>'}</td><td>${clock(x.t)}</td><td>${de(a.hr)}</td><td>${de(a.w)}</td><td><button data-s="${x.id}">Ansehen</button></td></tr>`}).join('')}</tbody></table></div>`;
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{view='s'+b.dataset.s;report();scrollTo(0,0)});wirePdf(real);
 }
 function show(v){document.body.classList.toggle('lv',v==='live');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
@@ -1073,6 +1077,7 @@ function pdfReport(z,list,H=recs,B=bps){const cut=(l,a,b)=>l.filter(x=>x.id>=a&&
 function pdfMethod(D,l,h,bp,V){D.h('So wurde gemessen');
   if(bp.length)D.p('•  '+'Blutdruck: zu Hause selbst gemessen und von Hand eingetragen. Empfohlen wurden Oberarmmanschette, Sitzen und 5 Minuten Ruhe. Ob das eingehalten wurde, ist nicht geprüft.');
   if(h.length)D.p('•  '+'Ruhepuls und HRV: Brustgurt, morgens im Liegen, 2 Minuten Ruhe, dann 3 Minuten Messung. Aufzeichnungen mit mehr als 5 % auffälligen Schlägen wurden verworfen. Es wurde kein EKG aufgezeichnet.');
+  if(l.length)D.p('•  '+'Gezählt sind nur Trainings ab 10 Minuten.');
   if(l.length)D.p('•  '+'Training: Herzfrequenz per Brustgurt, Leistung laut Indoor-Bike. Die Watt sind sehr wahrscheinlich berechnet und nicht gemessen.'+(V?' Die VO2max ist aus der Leistung im Rampentest geschätzt (Storer 1990), nicht spirometrisch gemessen.':'')+(l.some(s=>s.man)?' Einzelne Einheiten auf anderen Rädern wurden von Hand eingetragen.':''));
   D.p('•  '+'Der Bericht wurde automatisch von einer privaten Trainings-App erstellt. Er enthält keine Diagnose und ersetzt keine ärztliche Messung.');}
 // Kurzfassung für die Arztpraxis: Wichtigstes zuerst, Fachbegriffe, Messmethode und Grenzen. Sie beschreibt nur, sie deutet nicht.
@@ -1096,7 +1101,7 @@ function pdfDoctor(z,list,H=recs,B=bps){const cut=(l,a,b)=>l.filter(x=>x.id>=a&&
   if(bp.length){D.h('Anhang: Blutdruck-Tagebuch');const M=new Map();for(const x of bp){const d=dayKey(x.id);M.set(d,(M.get(d)||[]).concat(x))}const f=a=>a.map(x=>`${x.s}/${x.d}`).join(', ')||'–';D.table([['Datum',90],['Vor 12 Uhr (mmHg)',205],['Ab 12 Uhr (mmHg)',205]],[...M.values()].reverse().map(w=>[dShort(w[0].id),f(w.filter(x=>am.includes(x))),f(w.filter(x=>pm.includes(x)))]))}
   return D.out(`Gesundheits- und Trainingsbericht, ${span}`)}
 function pdfCard(l){const ys=[...new Set([...l,...recs,...bps].map(x=>new Date(x.id).getFullYear()).concat(new Date().getFullYear()))].sort((a,b)=>b-a);if(!PZ.v)PZ.v=''+ys[0];
-  return `<div class="card" id="pdf"><h3>Bericht als PDF</h3><div class="mg"><div><label for="pzV">Zeitraum</label><select id="pzV">${[...ys.map(y=>[y,'Jahr '+y]),['30','Letzte 30 Tage'],['own','Eigener Zeitraum'],['all','Alles']].map(x=>`<option value="${x[0]}"${PZ.v===''+x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div><div class="pzo"${PZ.v==='own'?'':' hidden'}><label for="pzA">Von</label><input type="date" id="pzA" value="${PZ.a}"></div><div class="pzo"${PZ.v==='own'?'':' hidden'}><label for="pzB">Bis</label><input type="date" id="pzB" value="${PZ.b}"></div></div><p></p><div class="row"><button class="main" id="pzDoc">Kurzbericht für den Arzt</button><button id="pzGo">Kompletter Bericht</button></div><p class="dim">Kurzbericht: das Wichtigste auf wenigen Seiten. Kompletter Bericht: alle Trainings, Erholungs-Checks und Blutdruckwerte. Die Datei entsteht auf deinem Gerät. Sie enthält deine Gesundheitswerte, gib sie nur an Menschen weiter, die sie sehen sollen.</p></div>`}
+  return `<div class="card" id="pdf"><h3>Bericht als PDF</h3><div class="mg"><div><label for="pzV">Zeitraum</label><select id="pzV">${[...ys.map(y=>[y,'Jahr '+y]),['30','Letzte 30 Tage'],['own','Eigener Zeitraum'],['all','Alles']].map(x=>`<option value="${x[0]}"${PZ.v===''+x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div><div class="pzo"${PZ.v==='own'?'':' hidden'}><label for="pzA">Von</label><input type="date" id="pzA" value="${PZ.a}"></div><div class="pzo"${PZ.v==='own'?'':' hidden'}><label for="pzB">Bis</label><input type="date" id="pzB" value="${PZ.b}"></div></div><p></p><div class="row"><button class="main" id="pzDoc">Kurzbericht für den Arzt</button><button id="pzGo">Kompletter Bericht</button></div><p class="dim">Kurzbericht: das Wichtigste auf wenigen Seiten. Kompletter Bericht: alle Trainings ab 10 Minuten, Erholungs-Checks und Blutdruckwerte. Die Datei entsteht auf deinem Gerät. Sie enthält deine Gesundheitswerte, gib sie nur an Menschen weiter, die sie sehen sollen.</p></div>`}
 function wirePdf(l){$('pzV').onchange=e=>{PZ.v=e.target.value;document.querySelectorAll('.pzo').forEach(x=>x.hidden=PZ.v!=='own')};$('pzA').onchange=e=>{PZ.a=e.target.value};$('pzB').onchange=e=>{PZ.b=e.target.value};
   const make=async doc=>{const ids=[...l,...recs,...bps].map(x=>x.id),z=pdfRange(PZ,Math.min(Date.now(),...ids));if(!z){say('Bitte wähle ein gültiges Von- und Bis-Datum.');return}
    if(!ids.some(i=>i>=z.a&&i<z.b)){say('In diesem Zeitraum gibt es keine Einträge.');return}
@@ -1116,7 +1121,7 @@ $('mf').onsubmit=async e=>{e.preventDefault();const v=i=>$(i).value===''?null:+$
   if(m.hr&&m.hrMax&&m.hrMax<m.hr){say('Der höchste Puls kann nicht unter dem Durchschnitt liegen.');return}
   try{let id=at;const l=await all();while(l.some(s=>s.id===id))id++;
     await store('readwrite',o=>o.put({id,t:v('mT')*60,km:v('mKm')||0,kj:v('mK')||0,...(C&&C.kg?{kg:C.kg}:{}),max:maxHr,demo:false,open:false,p:[],rpe:v('mRpe'),man:m}));
-    view='s'+id;show('log');scrollTo(0,0);say('Training gespeichert.')}
+    view='s'+id;show('log');scrollTo(0,0);say(v('mT')*60>=MINT?'Training gespeichert.':'Gespeichert. Unter 10 Minuten zählt es nicht als Trainingseinheit.')}
   catch(x){say('Speichern fehlgeschlagen: '+x.message)}};
 addEventListener('resize',()=>{draw();if(!$('log').hidden)report()});
 
